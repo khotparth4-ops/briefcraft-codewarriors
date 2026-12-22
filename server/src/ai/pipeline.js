@@ -60,6 +60,35 @@ Rules:
   };
 }
 
+const CommunicateSchema = z.object({
+  overview: z.string().max(600).default(''),
+  questions: z.array(z.object({
+    text: z.string().min(5).max(320),
+    priority: z.enum(['high', 'medium', 'low']).default('medium'),
+    group: z.enum(['conflict', 'timeline_budget', 'scope_details']).default('scope_details'),
+    relatedIds: z.array(z.string()).default([]),
+  })).default([]),
+});
+
+function buildCommunicatePrompt({ projectTitle, lensInfo, confirmed, open, contradictions }) {
+  const confirmedLines = confirmed.length
+    ? confirmed.map((r) => `- [${r.id}] ${r.title}: ${r.detail} (quote: "${r.evidence[0]?.quote || ''}")`).join('\n')
+    : '- None confirmed yet.';
+  const openLines = [
+    ...contradictions.map((c) => `- [${c.id}] CONFLICT: "${c.quoteA}" vs "${c.quoteB}"`),
+    ...open.map((r) => `- [${r.id}] (${r.status}, ${r.impact} impact) ${r.title}: ${r.clarificationNeeded || r.detail}`),
+  ].join('\n') || '- None open.';
+
+  return {
+    systemPrompt: `You are BriefReady's second-pass communication assistant.
+Rules:
+1. Write "overview" strictly from the CONFIRMED points below — never invent or assume anything from open items. If 0 items are confirmed, state that clearly.
+2. Turn the OPEN items and CONFLICTS into concise, polite, plain-English client questions linked by "relatedIds".
+3. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
+    userPrompt: `Project: ${projectTitle} (${lensInfo.name})\n\nCONFIRMED:\n${confirmedLines}\n\nOPEN / CONFLICTS:\n${openLines}`,
+  };
+}
+
 function parseJsonStrict(rawText) {
   const cleaned = String(rawText || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   return JSON.parse(cleaned);
@@ -308,7 +337,51 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
     assumptions = [];
   }
 
-  const questions = buildQuestions({ requirements, contradictions });
+  let questions = buildQuestions({ requirements, contradictions });
+  let aiCalls = mode === 'live' ? 1 : 0;
+
+  // Step 5 (Communicate pass): refine confirmed-only overview & client questions from code-verified facts
+  if (mode === 'live' && provider) {
+    try {
+      const confirmed = requirements.filter((r) => r.status === 'confirmed');
+      const open = requirements.filter((r) => r.status !== 'confirmed');
+      const { systemPrompt, userPrompt } = buildCommunicatePrompt({
+        projectTitle,
+        lensInfo,
+        confirmed,
+        open,
+        contradictions,
+      });
+      const commRes = await provider.generateJson({ systemPrompt, userPrompt });
+      const comm = CommunicateSchema.parse(parseJsonStrict(commRes.text));
+      aiCalls += 1;
+      if (confirmed.length > 0 && comm.overview.trim()) {
+        summary = comm.overview.trim();
+      }
+      if (comm.questions.length > 0) {
+        const validIds = new Set([...requirements.map((r) => r.id), ...contradictions.map((c) => c.id)]);
+        const mapped = comm.questions.map((q, idx) => ({
+          id: `Q${idx + 1}`,
+          text: q.text.trim(),
+          priority: q.priority,
+          group: q.group,
+          relatedIds: q.relatedIds.filter((id) => validIds.has(id)),
+          selected: true,
+        }));
+        // Ensure any open conflict/requirement not covered by AI still has its deterministic question
+        const covered = new Set(mapped.flatMap((q) => q.relatedIds));
+        for (const fallbackQ of questions) {
+          if (fallbackQ.relatedIds.some((id) => !covered.has(id))) {
+            mapped.push({ ...fallbackQ, id: `Q${mapped.length + 1}` });
+          }
+        }
+        questions = mapped;
+      }
+    } catch {
+      // Deterministic summary and questions remain intact if pass 2 is unavailable
+    }
+  }
+
   const readiness = computeReadiness({ requirements, contradictions, mode });
   const brief = assembleBrief({ projectTitle, overview: summary, requirements, contradictions, assumptions });
 
@@ -317,6 +390,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
     createdAt: new Date().toISOString(),
     durationMs: Date.now() - startedAt,
     mode,
+    aiCalls,
     provider: provider ? provider.name : 'rules',
     model: usedModel,
     lens: lensInfo,

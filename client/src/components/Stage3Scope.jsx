@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CheckSquare, Lightbulb, Plus, Check, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckSquare, Copy, Lightbulb, Plus, Check, Sparkles } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 export function Stage3Scope({
@@ -14,6 +14,7 @@ export function Stage3Scope({
 }) {
   const [loadingIdeas, setLoadingIdeas] = useState(false);
   const [ideaError, setIdeaError] = useState('');
+  const [copiedChecklist, setCopiedChecklist] = useState(false);
 
   const checklist = brief?.checklist || [];
   const completedCount = checklist.filter((c) => c.done).length;
@@ -48,12 +49,32 @@ export function Stage3Scope({
               <h3 className="font-display text-xl font-normal">Deliverables checklist</h3>
             </div>
           </div>
-          <span
-            className="font-mono-code tabular-nums rounded-full px-2.5 py-1 text-xs font-medium"
-            style={{ backgroundColor: 'var(--band)', color: 'var(--ink)' }}
-          >
-            {completedCount} / {checklist.length} complete
-          </span>
+          <div className="flex items-center gap-2">
+            <span
+              className="font-mono-code tabular-nums rounded-full px-2.5 py-1 text-xs font-medium"
+              style={{ backgroundColor: 'var(--band)', color: 'var(--ink)' }}
+            >
+              {completedCount} / {checklist.length} complete
+            </span>
+            {checklist.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const md = checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text}`).join('\n');
+                  try {
+                    await navigator.clipboard.writeText(md);
+                    setCopiedChecklist(true);
+                    setTimeout(() => setCopiedChecklist(false), 1600);
+                  } catch { /* ignore */ }
+                }}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+              >
+                {copiedChecklist ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
+                {copiedChecklist ? 'Copied' : 'Copy'}
+              </button>
+            )}
+          </div>
         </div>
 
         {checklist.length === 0 ? (

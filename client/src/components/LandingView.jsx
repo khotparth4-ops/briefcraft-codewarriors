@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Mic, MicOff, Upload, ArrowRight, ShieldCheck, Quote, AlertTriangle, CalendarClock, Sparkles } from 'lucide-react';
 import { SAMPLE_REQUESTS } from '../lib/examples.js';
 import { api } from '../lib/api.js';
+import { DeskWalkthrough3D } from './DeskWalkthrough3D.jsx';
 
 const LENS_OPTIONS = [
   { id: 'auto', label: 'Auto-detect' },
@@ -89,7 +90,9 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         reader.onerror = () => reject(new Error('Could not read file.'));
         reader.readAsDataURL(file);
       });
-      const out = await api.extract({ mimeType: file.type, dataBase64: b64, filename: file.name });
+      const inferredMime = file.type
+        || (/\.pptx$/i.test(file.name) ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : '');
+      const out = await api.extract({ mimeType: inferredMime, dataBase64: b64, filename: file.name });
       if (out.extractedText) {
         setText((prev) => (prev ? `${prev.trimEnd()}\n\n${out.extractedText}` : out.extractedText).slice(0, 20000));
         setUploadStatus(`Extracted text from ${file.name}.`);
@@ -217,7 +220,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
             <input
               ref={fileRef}
               type="file"
-              accept=".txt,.md,.csv,.json,.pdf,image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm"
+              accept=".txt,.md,.csv,.json,.pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm"
               className="hidden"
               onChange={handleFileChange}
             />
@@ -228,7 +231,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
             >
               <Upload className="size-4" aria-hidden="true" />
-              Attach file (up to 3 MB)
+              Attach PDF, slides, image, audio or video
             </button>
           </div>
 
@@ -300,17 +303,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
           })}
         </div>
 
-        <div
-          className="mt-3 rounded-xl border p-5"
-          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
-        >
-          <p className="font-mono-code text-xs uppercase" style={{ color: 'var(--accent)' }}>
-            Step {PIPELINE_STEPS[activeStep].num} of 05 · {PIPELINE_STEPS[activeStep].title}
-          </p>
-          <p className="text-pretty mt-1.5 text-sm leading-relaxed sm:text-base" style={{ color: 'var(--muted)' }}>
-            {PIPELINE_STEPS[activeStep].desc}
-          </p>
-        </div>
+        <DeskWalkthrough3D activeStep={activeStep} steps={PIPELINE_STEPS} />
       </section>
 
       {/* Key Guarantees Strip */}

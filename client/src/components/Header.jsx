@@ -1,6 +1,17 @@
-import { History, Moon, Sun, FileCheck2 } from 'lucide-react';
+import { History, Moon, Sun, FileCheck2, LogIn, LogOut } from 'lucide-react';
 
-export function Header({ theme, onToggleTheme, health, historyCount, onOpenHistory, onGoHome }) {
+export function Header({
+  theme,
+  onToggleTheme,
+  health,
+  historyCount,
+  onOpenHistory,
+  onGoHome,
+  user,
+  firebaseReady,
+  onSignIn,
+  onSignOut,
+}) {
   const isLive = health?.mode === 'live';
 
   return (
@@ -9,7 +20,7 @@ export function Header({ theme, onToggleTheme, health, historyCount, onOpenHisto
       style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)', borderColor: 'var(--line)' }}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={onGoHome}
@@ -19,7 +30,7 @@ export function Header({ theme, onToggleTheme, health, historyCount, onOpenHisto
             <span className="font-display text-lg font-medium sm:text-xl">BriefReady</span>
           </button>
           <span
-            className="hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium md:inline-flex"
             style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--paper)' }}
             title={isLive ? `Live AI (${health?.model})` : 'Rules-only quick check mode'}
           >
@@ -30,6 +41,14 @@ export function Header({ theme, onToggleTheme, health, historyCount, onOpenHisto
             />
             {isLive ? 'Live AI' : 'Quick Check'}
           </span>
+          {!user && (
+            <span
+              className="font-mono-code hidden rounded-full border px-2 py-0.5 text-[10px] uppercase lg:inline-flex"
+              style={{ borderColor: 'var(--line)', color: 'var(--faint)', backgroundColor: 'var(--paper)' }}
+            >
+              Guest
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -48,6 +67,36 @@ export function Header({ theme, onToggleTheme, health, historyCount, onOpenHisto
               </span>
             )}
           </button>
+
+          {user ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title={`Signed in as ${user.email || user.displayName} — click to sign out`}
+              aria-label="Sign out"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
+            >
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" className="size-5 rounded-full" referrerPolicy="no-referrer" />
+              ) : (
+                <LogOut className="size-4" aria-hidden="true" />
+              )}
+              <span className="hidden max-w-24 truncate md:inline">{user.displayName}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onSignIn}
+              title={firebaseReady ? 'Optional Google sign-in via Firebase' : 'Guest mode active — configure VITE_FIREBASE_* to enable optional Google sign-in'}
+              aria-label="Sign in with Google (optional)"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
+            >
+              <LogIn className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in</span>
+            </button>
+          )}
 
           <button
             type="button"

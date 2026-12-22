@@ -7,6 +7,7 @@ import { HistoryDrawer } from './components/HistoryDrawer.jsx';
 import { SharedBriefView } from './components/SharedBriefView.jsx';
 import { api } from './lib/api.js';
 import { loadHistory, saveSession, deleteSession, clearHistory } from './lib/storage.js';
+import { isFirebaseConfigured, subscribeAuth, signInWithGoogle, signOutUser } from './lib/firebaseAuth.js';
 
 function getInitialTheme() {
   try {
@@ -25,6 +26,8 @@ export function App() {
     hash: window.location.hash,
   }));
   const [health, setHealth] = useState(null);
+  const [user, setUser] = useState(null);
+  const [authNotice, setAuthNotice] = useState('');
   const [history, setHistory] = useState(() => loadHistory());
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -50,6 +53,8 @@ export function App() {
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth({ mode: 'quick_check' }));
   }, []);
+
+  useEffect(() => subscribeAuth(setUser), []);
 
   useEffect(() => {
     const sync = () => setRoute({ pathname: window.location.pathname, hash: window.location.hash });
@@ -215,6 +220,20 @@ export function App() {
     setError('');
   }
 
+  async function handleSignIn() {
+    setAuthNotice('');
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthNotice(err.message || 'Sign-in could not be completed. Continuing in Guest mode.');
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthNotice('');
+    await signOutUser();
+  }
+
   const isSharedRoute = route.pathname.startsWith('/brief');
 
   return (
@@ -226,7 +245,33 @@ export function App() {
         historyCount={history.length}
         onOpenHistory={() => setHistoryOpen(true)}
         onGoHome={handleGoHome}
+        user={user}
+        firebaseReady={isFirebaseConfigured()}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
       />
+
+      {authNotice && (
+        <div
+          role="status"
+          className="no-print mx-auto mt-3 flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-6"
+        >
+          <div
+            className="flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs"
+            style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--muted)' }}
+          >
+            <span>{authNotice}</span>
+            <button
+              type="button"
+              onClick={() => setAuthNotice('')}
+              className="min-h-8 shrink-0 font-semibold underline"
+              style={{ color: 'var(--ink)' }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {isSharedRoute ? (
         <SharedBriefView hash={route.hash} onBackHome={handleGoHome} />

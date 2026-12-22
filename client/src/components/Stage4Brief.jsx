@@ -345,21 +345,40 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
         />
 
         <div className="mt-6 space-y-5">
-          {(brief.sections || []).map((sec) => (
+          {(brief.sections || []).map((sec) => {
+            const secMarkdown = [
+              `## ${sec.title}`,
+              ...(sec.items || []).map((it) => `- ${it.text}`),
+              ...(sec.pending || []).map((p) => `- ${p.label}: ${p.value || 'TO BE CONFIRMED'}`),
+            ].join('\n');
+            const secCopyKey = `sec-${sec.key}`;
+            return (
             <section key={sec.key} className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--accent)' }}>
                   {sec.title}
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => addSectionItem(sec.key)}
-                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
-                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
-                >
-                  <Plus className="size-3" />
-                  Add line
-                </button>
+                <div className="no-print flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => copyText(secCopyKey, secMarkdown)}
+                    aria-label={`Copy ${sec.title}`}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+                  >
+                    {copiedKey === secCopyKey ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
+                    {copiedKey === secCopyKey ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addSectionItem(sec.key)}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+                  >
+                    <Plus className="size-3" />
+                    Add line
+                  </button>
+                </div>
               </div>
 
               {sec.items?.length > 0 && (
@@ -410,13 +429,57 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                 </p>
               )}
             </section>
-          ))}
+            );
+          })}
+
+          {brief.assumptions?.length > 0 && (
+            <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--rev)' }}>
+                  Assumptions ({brief.assumptions.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => copyText('sec-assumptions', ['## Assumptions (Requires Approval)', ...brief.assumptions.map((a) => `- ${typeof a === 'string' ? a : a.text} [REQUIRES APPROVAL]`)].join('\n'))}
+                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+                >
+                  {copiedKey === 'sec-assumptions' ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
+                  {copiedKey === 'sec-assumptions' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <ul className="mt-2.5 space-y-2 text-xs">
+                {brief.assumptions.map((a, i) => (
+                  <li key={i} className="flex flex-wrap items-center gap-2" style={{ color: 'var(--muted)' }}>
+                    <span>{typeof a === 'string' ? a : a.text}</span>
+                    <span
+                      className="font-mono-code rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                      style={{ backgroundColor: 'var(--rev-bg)', color: 'var(--rev)' }}
+                    >
+                      Requires approval
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {brief.openDecisions?.length > 0 && (
             <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-              <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--vague)' }}>
-                Open decisions before kickoff ({brief.openDecisions.length})
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--vague)' }}>
+                  Open decisions before kickoff ({brief.openDecisions.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => copyText('sec-open', ['## Open Decisions', ...brief.openDecisions.map((d) => `- ${d}`)].join('\n'))}
+                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+                >
+                  {copiedKey === 'sec-open' ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
+                  {copiedKey === 'sec-open' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {brief.openDecisions.map((d, i) => <li key={i}>{d}</li>)}
               </ul>

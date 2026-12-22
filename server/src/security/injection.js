@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 const INJECTION_PATTERNS = [
   {
     id: 'ignore_instructions',
-    re: /ignore\s+(?:all\s+)?(?:previous|prior|above|system)\s+instructions[^.\n!?]{0,120}/gi,
+    re: /(?:ignore|disregard|override|bypass)\s+(?:all\s+|your\s+)?(?:previous|prior|above|system)?\s*(?:instructions|rules|guidelines|policies)[^.\n!?]{0,120}/gi,
     reason: 'Attempts to override BriefReady review rules.',
   },
   {

@@ -11,7 +11,7 @@ export function findNumericContradictions(text) {
   const conflicts = [];
 
   for (const unit of units) {
-    const re = new RegExp(`\\b(\\d+)\\s+(${unit})\\b`, 'gi');
+    const re = new RegExp(`\\b(\\d+)[\\s-]+(${unit})\\b`, 'gi');
     const hits = [];
     for (const m of input.matchAll(re)) {
       hits.push({

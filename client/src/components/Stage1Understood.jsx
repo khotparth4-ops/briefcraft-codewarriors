@@ -2,9 +2,11 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   HelpCircle,
   Info,
   ShieldAlert,
@@ -28,6 +30,7 @@ const IMPACT_STYLE = {
 export function Stage1Understood({ result, activeItemId, onSelectItem, onNextStage }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [filter, setFilter] = useState('all');
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const requirements = result?.analysis?.requirements || [];
   const contradictions = result?.analysis?.contradictions || [];
@@ -105,12 +108,12 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
         </div>
       )}
 
-      {/* Readiness Score Card */}
+      {/* Readiness Score Card with Editorial Semicircular Gauge */}
       <section
         className="rounded-2xl border p-5"
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
               Readiness score · {result?.lens?.name || 'General'}
@@ -132,28 +135,63 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <div className="font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
-              {readiness.confirmedCount} of {readiness.totalCount} points confirmed
+          {/* Semicircular Dial Gauge */}
+          <div className="flex shrink-0 flex-col items-center gap-1">
+            <svg viewBox="0 0 120 70" className="h-16 w-28" aria-hidden="true">
+              <path
+                d="M 12 60 A 48 48 0 0 1 108 60"
+                fill="none"
+                stroke="var(--band)"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 12 60 A 48 48 0 0 1 108 60"
+                fill="none"
+                stroke={scoreColor}
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={`${Math.max(3, (readiness.score / 100) * 150.8)} 151`}
+              />
+            </svg>
+            <div className="font-mono-code tabular-nums text-[11px]" style={{ color: 'var(--faint)' }}>
+              {readiness.confirmedCount} of {readiness.totalCount} confirmed
             </div>
-            <button
-              type="button"
-              onClick={() => setShowBreakdown((s) => !s)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
-              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-            >
-              {showBreakdown ? 'Hide score math' : 'How score is calculated'}
-              {showBreakdown ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-            </button>
           </div>
         </div>
 
-        {/* Score bar */}
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--band)' }}>
-          <div
-            className="h-full rounded-full transition-all"
-            style={{ width: `${Math.max(2, readiness.score)}%`, backgroundColor: scoreColor }}
-          />
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowBreakdown((s) => !s)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+          >
+            {showBreakdown ? 'Hide score math' : 'How score is calculated'}
+            {showBreakdown ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const summaryText = [
+                `${result?.analysis?.projectTitle || 'Project Brief'} — Readiness ${readiness.score}/100 (${readiness.label})`,
+                '',
+                ...requirements.map((r) => `- [${r.status.toUpperCase()}] ${r.title}${r.evidence?.[0]?.quote ? ` ("${r.evidence[0].quote}")` : ''}`),
+                ...contradictions.map((c) => `- [CONFLICT] "${c.quoteA}" vs. "${c.quoteB}"`),
+              ].join('\n');
+              try {
+                await navigator.clipboard.writeText(summaryText);
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1600);
+              } catch { /* ignore */ }
+            }}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+          >
+            {copiedSummary ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
+            {copiedSummary ? 'Copied' : 'Copy breakdown'}
+          </button>
         </div>
 
         {showBreakdown && readiness.breakdown?.length > 0 && (

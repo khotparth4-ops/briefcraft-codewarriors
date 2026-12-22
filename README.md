@@ -13,7 +13,7 @@ BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, scree
 - **Request Composer** with live character counter (`20–20,000` chars) and guard rails for short/oversized inputs.
 - **3 Built-in Examples** (Yoga studio website, Creator sponsorship with terms risks, Hinglish bakery order with festival dates & conflicts).
 - **Voice Dictation** via the browser `Web Speech API` (`en-IN`).
-- **File Attachment (up to 3 MB):** local reading for `.txt`, `.md`, `.csv`, `.json` and AI extraction via `POST /api/extract` for PDFs, images, audio, and video.
+- **File Attachment (up to 3 MB):** local reading for `.txt`, `.md`, `.csv`, `.json`, hardened XML slide text extraction for `.pptx` decks, and AI extraction via `POST /api/extract` for PDFs, images, audio, and video.
 - **5 Project Type Lenses:** `Auto-detect`, `Web & app`, `Creator sponsorship`, `Video editing`, and `Brand & design` — each runs tailored missing-detail checks.
 
 ### 2. Zero-Assumption Verification & Guards
@@ -25,14 +25,15 @@ BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, scree
 - **Terms Guard:** Detects risky commercial clauses (`unlimited revisions`, `payment after launch`, `for exposure`, `rate baad mein`, `same-day delivery`) and gives one-click polite replies to copy.
 - **Indian Festival & Relative Date Resolver (2026–2027):** Converts phrases like `"before Diwali"`, `"Diwali ke 10 din pehle"`, or `"month end"` into suggested calendar dates and a client confirmation question (never auto-locked).
 - **Transparent 0–100 Readiness Score:** Expandable factor-by-factor score breakdown (completeness, deadline, deliverables, responsibilities, budget/tech, conflict penalties).
+- **Two-Call AI Pipeline Checked by Code:** Call 1 extracts explicit points & contradictions → deterministic code verifies every verbatim quote and runs vague/terms/festival/conflict guards → Call 2 refines the confirmed-only overview & client questions → invariant checker validates output before returning.
 - **Honest Quick-Check Fallback:** If no `GEMINI_API_KEY` is configured (or the provider is unreachable), BriefReady switches transparently to rules-only Quick Check mode and confirms **0 items** rather than faking results.
 
 ### 3. Four-Stage Guided Workspace
 1. **Stage 1 — Understood:** Readiness score & math breakdown, PII/injection notices, status filters, contradictions, and grouped requirement cards synced side-by-side with the clickable verbatim **Original Request Panel** (distinguishable by both color and underline style for colorblind and print accessibility).
 2. **Stage 2 — Clarify:** Terms Guard card (`Copy reply`), Indian Festival Dates card (`Copy question`), selectable Client Questions (`Copy Email`, `Copy WhatsApp`, `Copy Plain List`), **Client's Reply Comparator** (`POST /api/compare-scope` with explicit `Accept` / `Reject` buttons), and chronological **Request Timeline**.
 3. **Stage 3 — Scope & Ideas:** Confirmed Deliverables Checklist (persisted completion state) + **Optional Feature Ideas** (`POST /api/suggest`, strictly separated from agreed scope, with explicit `Add to scope`).
-4. **Stage 4 — Final Brief:** Editable brief (`title`, `overview`, confirmed section items, `TO BE CONFIRMED` badges on open fields), **Copy Brief**, **Copy Full Report**, **Export PDF** (brief-only print stylesheet), **Share Read-Only Link** (`/brief/#b1.<deflate-raw-base64url>` — 100% client-side, zero server storage), **Synced Build Prompt** for developers/AI tools, and **Listen to the Brief** (`Web Speech` TTS at `1.0x / 1.2x / 1.5x`).
-- **Extras:** Light/Dark theme toggle, Browser-only History Drawer (restore, delete, confirmed wipe, `Escape` close), and responsive layout tested down to `320px`.
+4. **Stage 4 — Final Brief:** Editable brief (`title`, `overview`, confirmed section items with **per-section Copy**, `TO BE CONFIRMED` badges on open fields, and **Assumptions** marked `REQUIRES APPROVAL`), **Copy Brief**, **Copy Full Report**, **Export PDF** (brief-only print stylesheet), **Share Read-Only Link** (`/brief/#b1.<deflate-raw-base64url>` — 100% client-side, zero server storage), **Synced Build Prompt** for developers/AI tools, and **Listen to the Brief** (`Web Speech` TTS at `1.0x / 1.2x / 1.5x`).
+- **Extras:** Interactive **Three.js 3D Desk Walkthrough** (with automatic `prefers-reduced-motion` and non-WebGL fallback), optional **Google Sign-In (Firebase Auth)** alongside Guest mode, Light/Dark theme toggle, Browser-only History Drawer (restore, delete, confirmed wipe, `Escape` close), and responsive layout tested down to `320px`.
 
 ---
 
@@ -100,9 +101,10 @@ Or run in development mode (Vite hot reload on `http://localhost:5173` proxying 
 npm run dev
 ```
 
-### Run Tests
+### Run Tests & Evaluation Harness
 ```bash
 npm test
+npm run eval
 ```
 
 ---

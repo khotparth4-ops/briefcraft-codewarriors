@@ -94,6 +94,15 @@ export function SharedBriefView({ hash, onBackHome }) {
               </section>
             ))}
 
+            {brief.assumptions?.length > 0 && (
+              <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+                <h2 className="text-sm font-semibold uppercase" style={{ color: 'var(--rev)' }}>Assumptions (Requires approval)</h2>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm" style={{ color: 'var(--muted)' }}>
+                  {brief.assumptions.map((a, i) => <li key={i}>{a}</li>)}
+                </ul>
+              </section>
+            )}
+
             {brief.openDecisions?.length > 0 && (
               <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
                 <h2 className="text-sm font-semibold uppercase" style={{ color: 'var(--vague)' }}>Open decisions</h2>
