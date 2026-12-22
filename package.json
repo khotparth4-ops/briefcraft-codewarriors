@@ -1,0 +1,17 @@
+{
+  "name": "briefready-codewarriors",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BriefReady — Zero-assumption project brief review built for Code Warriors",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm test -w server"
+  }
+}
