@@ -1,0 +1,114 @@
+# BriefReady — Zero-Assumption Project Brief Review
+
+> **Understand everything before you build anything.**
+> Built from scratch for the **Code Warriors** hackathon.
+
+BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, screenshots, or voice dictation — in English, Hindi, or Hinglish) into a **verified, quote-backed project brief**. Every confirmed item is checked by code against exact character offsets in the client's message; anything vague, missing, or contradictory stays explicitly marked **`TO BE CONFIRMED`**.
+
+---
+
+## Core Capabilities
+
+### 1. Input & Domain Lenses
+- **Request Composer** with live character counter (`20–20,000` chars) and guard rails for short/oversized inputs.
+- **3 Built-in Examples** (Yoga studio website, Creator sponsorship with terms risks, Hinglish bakery order with festival dates & conflicts).
+- **Voice Dictation** via the browser `Web Speech API` (`en-IN`).
+- **File Attachment (up to 3 MB):** local reading for `.txt`, `.md`, `.csv`, `.json` and AI extraction via `POST /api/extract` for PDFs, images, audio, and video.
+- **5 Project Type Lenses:** `Auto-detect`, `Web & app`, `Creator sponsorship`, `Video editing`, and `Brand & design` — each runs tailored missing-detail checks.
+
+### 2. Zero-Assumption Verification & Guards
+- **Code-Enforced Quote Verification ("No quote, no confirmation"):** Every `confirmed` item from the AI must match an exact verbatim substring in the original request; fabricated or paraphrased quotes are automatically downgraded to `needs_review`.
+- **PII Masking Before AI Calls:** Emails, phone numbers (including Indian `+91` / 10-digit formats), Aadhaar (Verhoeff-validated), PAN, GSTIN, UPI IDs, card numbers (Luhn-validated), and API keys/tokens are masked to numbered placeholders before leaving the server and unmasked on return — never touching budgets (`₹2,00,000`) or dates.
+- **Prompt-Injection Defense:** Suspicious instruction patterns are flagged and wrapped inside a random-nonce data fence so client text is never executed as instructions.
+- **English / Hindi / Hinglish Vague-Word Guard:** Flags subjective phrases (`"modern"`, `"quickly"`, `"asap"`, `"premium"`, `"jaldi"`, `"sasta"`, `"accha sa"`, `"thoda"`, `"bas simple"`, etc.) and holds them open until defined.
+- **Contradiction Detection:** Holds conflicting numbers/terms open with both exact quotes (`quoteA` vs. `quoteB`) — never silently picking one.
+- **Terms Guard:** Detects risky commercial clauses (`unlimited revisions`, `payment after launch`, `for exposure`, `rate baad mein`, `same-day delivery`) and gives one-click polite replies to copy.
+- **Indian Festival & Relative Date Resolver (2026–2027):** Converts phrases like `"before Diwali"`, `"Diwali ke 10 din pehle"`, or `"month end"` into suggested calendar dates and a client confirmation question (never auto-locked).
+- **Transparent 0–100 Readiness Score:** Expandable factor-by-factor score breakdown (completeness, deadline, deliverables, responsibilities, budget/tech, conflict penalties).
+- **Honest Quick-Check Fallback:** If no `GEMINI_API_KEY` is configured (or the provider is unreachable), BriefReady switches transparently to rules-only Quick Check mode and confirms **0 items** rather than faking results.
+
+### 3. Four-Stage Guided Workspace
+1. **Stage 1 — Understood:** Readiness score & math breakdown, PII/injection notices, status filters, contradictions, and grouped requirement cards synced side-by-side with the clickable verbatim **Original Request Panel** (distinguishable by both color and underline style for colorblind and print accessibility).
+2. **Stage 2 — Clarify:** Terms Guard card (`Copy reply`), Indian Festival Dates card (`Copy question`), selectable Client Questions (`Copy Email`, `Copy WhatsApp`, `Copy Plain List`), **Client's Reply Comparator** (`POST /api/compare-scope` with explicit `Accept` / `Reject` buttons), and chronological **Request Timeline**.
+3. **Stage 3 — Scope & Ideas:** Confirmed Deliverables Checklist (persisted completion state) + **Optional Feature Ideas** (`POST /api/suggest`, strictly separated from agreed scope, with explicit `Add to scope`).
+4. **Stage 4 — Final Brief:** Editable brief (`title`, `overview`, confirmed section items, `TO BE CONFIRMED` badges on open fields), **Copy Brief**, **Copy Full Report**, **Export PDF** (brief-only print stylesheet), **Share Read-Only Link** (`/brief/#b1.<deflate-raw-base64url>` — 100% client-side, zero server storage), **Synced Build Prompt** for developers/AI tools, and **Listen to the Brief** (`Web Speech` TTS at `1.0x / 1.2x / 1.5x`).
+- **Extras:** Light/Dark theme toggle, Browser-only History Drawer (restore, delete, confirmed wipe, `Escape` close), and responsive layout tested down to `320px`.
+
+---
+
+## Architecture
+
+```text
+briefready-codewarriors/
+├── api/index.js              # Vercel serverless entry wrapping Express app
+├── client/                   # React 19 + Vite 6 + Tailwind CSS v4 frontend
+│   ├── index.html
+│   ├── vite.config.js
+│   └── src/
+│       ├── components/       # Header, LandingView, WorkspaceView, Stages 1–4, HistoryDrawer, SharedBriefView
+│       ├── lib/              # api.js, briefLink.js, buildPrompt.js, storage.js, examples.js
+│       └── styles/index.css  # Light/dark tokens, color+underline highlights, brief-only print CSS
+├── server/                   # Node.js + Express + Zod backend (zero database, zero request retention)
+│   ├── .env.example
+│   ├── src/
+│   │   ├── ai/               # gemini.js, pipeline.js, rulesFallback.js, scope.js, suggest.js, extract.js
+│   │   ├── analysis/         # lenses.js, vague.js, riskFlags.js, dates.js, readiness.js, brief.js
+│   │   ├── security/         # pii.js, injection.js, rateLimit.js
+│   │   ├── validate/         # quotes.js, invariants.js
+│   │   ├── routes/api.js     # Zod-validated REST routes
+│   │   └── app.js / index.js
+│   └── test/                 # Node test runner suite (unit + pipeline + API + brief-link tests)
+└── vercel.json               # Production build, API rewrites, and security headers
+```
+
+### API Endpoints
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Reports mode (`live` vs `quick_check`), model, and version |
+| `POST` | `/api/analyse` (alias `/api/analyze`) | Runs PII masking, AI/rules extraction, quote verification, guards, readiness, and brief assembly |
+| `POST` | `/api/compare-scope` | Compares a follow-up client reply against the baseline brief (`new`, `modified`, `removed`, `resolves`, `already_included`) |
+| `POST` | `/api/suggest` | Generates strictly optional Phase-2 feature ideas |
+| `POST` | `/api/extract` | Extracts text from uploaded PDFs, images, audio, or video (≤ 3 MB) |
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Node.js `>= 20`
+
+### Install & Run Locally
+```bash
+npm install
+```
+
+Optional: enable live Gemini AI analysis by copying `server/.env.example` to `server/.env` and adding your key:
+```bash
+cp server/.env.example server/.env
+# Edit server/.env and set GEMINI_API_KEY=your_key_here
+```
+*(Without a key, the app runs cleanly in transparent rules-only Quick Check mode.)*
+
+Run the built app (API + frontend together on `http://localhost:8787`):
+```bash
+npm run build
+npm start
+```
+
+Or run in development mode (Vite hot reload on `http://localhost:5173` proxying `/api` to `http://localhost:8787`):
+```bash
+npm run dev
+```
+
+### Run Tests
+```bash
+npm test
+```
+
+---
+
+## Security & Privacy Guarantees
+- **Zero server storage:** Client requests and briefs are processed in memory and discarded immediately. History lives only in the user's browser `localStorage`, and shared links live in the URL `#hash` (never sent to a server).
+- **Security headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and `Cache-Control: no-store` on `/api/*` and `/brief/*`.
+- **Input & rate limits:** Strict Zod request validation, 20,000-char text cap, 3 MB binary upload cap with MIME allowlist, and per-IP rate limiting.
+- **No production source maps:** Vite production builds disable sourcemaps (`sourcemap: false`).

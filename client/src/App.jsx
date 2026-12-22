@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Header } from './components/Header.jsx';
+import { LandingView } from './components/LandingView.jsx';
+import { WorkspaceView } from './components/WorkspaceView.jsx';
+import { ReviewingModal } from './components/ReviewingModal.jsx';
+import { HistoryDrawer } from './components/HistoryDrawer.jsx';
+import { SharedBriefView } from './components/SharedBriefView.jsx';
+import { api } from './lib/api.js';
+import { loadHistory, saveSession, deleteSession, clearHistory } from './lib/storage.js';
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('br-cw-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
+
+export function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
+  const [route, setRoute] = useState(() => ({
+    pathname: window.location.pathname,
+    hash: window.location.hash,
+  }));
+  const [health, setHealth] = useState(null);
+  const [history, setHistory] = useState(() => loadHistory());
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  // Composer state
+  const [requestText, setRequestText] = useState('');
+  const [domain, setDomain] = useState('auto');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Active workspace session state
+  const [session, setSession] = useState(null);
+  const [stage, setStage] = useState(1);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('br-cw-theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    api.health().then(setHealth).catch(() => setHealth({ mode: 'quick_check' }));
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setRoute({ pathname: window.location.pathname, hash: window.location.hash });
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
+
+  const persistSession = useCallback((nextSession) => {
+    setSession(nextSession);
+    if (nextSession) {
+      setHistory(saveSession(nextSession));
+    }
+  }, []);
+
+  async function runAnalysis(textToUse = requestText, domainToUse = domain) {
+    const clean = textToUse.trim();
+    if (clean.length < 20) {
+      setError('Please enter at least 20 characters so BriefReady has enough detail to review.');
+      return;
+    }
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const result = await api.analyse(clean, domainToUse);
+      const nextSession = {
+        id: result.id,
+        createdAt: result.createdAt,
+        requestText: clean,
+        domain: domainToUse,
+        result,
+        brief: result.brief,
+        questions: result.questions || [],
+        scopeChecks: [],
+        suggestions: [],
+        addedIdeaIds: [],
+      };
+      persistSession(nextSession);
+      setStage(1);
+    } catch (err) {
+      setError(err.message || 'Could not review the request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleToggleQuestion(qId) {
+    if (!session) return;
+    persistSession({
+      ...session,
+      questions: session.questions.map((q) => (q.id === qId ? { ...q, selected: !q.selected } : q)),
+    });
+  }
+
+  function handleSelectAllQuestions(selected) {
+    if (!session) return;
+    persistSession({
+      ...session,
+      questions: session.questions.map((q) => ({ ...q, selected })),
+    });
+  }
+
+  function handleAddScopeCheck(sc) {
+    if (!session) return;
+    persistSession({
+      ...session,
+      scopeChecks: [...(session.scopeChecks || []), sc],
+    });
+  }
+
+  function handleDecideChange(scopeCheckId, changeId, decision) {
+    if (!session) return;
+    const nextChecks = (session.scopeChecks || []).map((sc) => (
+      sc.id !== scopeCheckId
+        ? sc
+        : { ...sc, decisions: { ...(sc.decisions || {}), [changeId]: decision } }
+    ));
+
+    // Sync accepted changes cleanly into the editable brief's deliverables section
+    const targetCheck = nextChecks.find((sc) => sc.id === scopeCheckId);
+    const targetChange = targetCheck?.response?.changes?.find((c) => c.id === changeId);
+    let nextBrief = session.brief;
+
+    if (targetChange && nextBrief) {
+      const itemId = `REPLY-${scopeCheckId}-${changeId}`;
+      const sections = (nextBrief.sections || []).map((sec, idx) => {
+        if (idx !== 0) return sec;
+        const filtered = (sec.items || []).filter((it) => it.id !== itemId);
+        if (decision === 'accepted' && targetChange.type !== 'removed') {
+          filtered.push({
+            id: itemId,
+            text: `[Accepted reply] ${targetChange.title}: ${targetChange.detail}`,
+            quote: targetChange.evidence?.[0]?.quote || '',
+          });
+        }
+        return { ...sec, items: filtered };
+      });
+      nextBrief = { ...nextBrief, sections };
+    }
+
+    persistSession({ ...session, scopeChecks: nextChecks, brief: nextBrief });
+  }
+
+  function handleToggleChecklist(itemId) {
+    if (!session) return;
+    const nextBrief = {
+      ...session.brief,
+      checklist: (session.brief?.checklist || []).map((item) => (
+        item.id === itemId ? { ...item, done: !item.done } : item
+      )),
+    };
+    persistSession({ ...session, brief: nextBrief });
+  }
+
+  function handleSetSuggestions(suggestions) {
+    if (!session) return;
+    persistSession({ ...session, suggestions });
+  }
+
+  function handleAddSuggestionToScope(idea) {
+    if (!session) return;
+    const addedIdeaIds = session.addedIdeaIds || [];
+    if (addedIdeaIds.includes(idea.id)) return;
+
+    const newItemId = `OPT-${idea.id}`;
+    const sections = (session.brief?.sections || []).map((sec, idx) => (
+      idx === 0
+        ? {
+            ...sec,
+            items: [
+              ...(sec.items || []),
+              { id: newItemId, text: `[Optional idea added] ${idea.title} — ${idea.rationale}`, quote: '' },
+            ],
+          }
+        : sec
+    ));
+    const checklist = [
+      ...(session.brief?.checklist || []),
+      { id: newItemId, text: `${idea.title} (optional addition)`, quote: '', done: false },
+    ];
+
+    persistSession({
+      ...session,
+      addedIdeaIds: [...addedIdeaIds, idea.id],
+      brief: { ...session.brief, sections, checklist },
+    });
+  }
+
+  function handleUpdateBrief(nextBrief) {
+    if (!session) return;
+    persistSession({ ...session, brief: nextBrief });
+  }
+
+  function handleGoHome() {
+    if (route.pathname.startsWith('/brief')) {
+      window.history.pushState({}, '', '/');
+      setRoute({ pathname: '/', hash: '' });
+    }
+    setSession(null);
+    setError('');
+  }
+
+  const isSharedRoute = route.pathname.startsWith('/brief');
+
+  return (
+    <div className="min-h-dvh">
+      <Header
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        health={health}
+        historyCount={history.length}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onGoHome={handleGoHome}
+      />
+
+      {isSharedRoute ? (
+        <SharedBriefView hash={route.hash} onBackHome={handleGoHome} />
+      ) : session ? (
+        <WorkspaceView
+          result={session.result}
+          brief={session.brief}
+          questions={session.questions}
+          scopeChecks={session.scopeChecks || []}
+          suggestions={session.suggestions || []}
+          addedIdeaIds={session.addedIdeaIds || []}
+          stage={stage}
+          setStage={setStage}
+          onEditRequest={() => {
+            setRequestText(session.requestText);
+            setDomain(session.domain || 'auto');
+            setSession(null);
+          }}
+          onReanalyse={() => runAnalysis(session.requestText, session.domain)}
+          isSubmitting={isSubmitting}
+          onToggleQuestion={handleToggleQuestion}
+          onSelectAllQuestions={handleSelectAllQuestions}
+          onAddScopeCheck={handleAddScopeCheck}
+          onDecideChange={handleDecideChange}
+          onToggleChecklist={handleToggleChecklist}
+          onSetSuggestions={handleSetSuggestions}
+          onAddSuggestionToScope={handleAddSuggestionToScope}
+          onUpdateBrief={handleUpdateBrief}
+        />
+      ) : (
+        <LandingView
+          text={requestText}
+          setText={setRequestText}
+          domain={domain}
+          setDomain={setDomain}
+          onSubmit={() => runAnalysis()}
+          error={error}
+          isSubmitting={isSubmitting}
+        />
+      )}
+
+      <ReviewingModal open={isSubmitting} />
+
+      <HistoryDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        history={history}
+        onSelect={(item) => {
+          if (route.pathname.startsWith('/brief')) {
+            window.history.pushState({}, '', '/');
+            setRoute({ pathname: '/', hash: '' });
+          }
+          setRequestText(item.requestText || '');
+          setDomain(item.domain || 'auto');
+          setSession(item);
+          setStage(1);
+        }}
+        onDelete={(id) => {
+          setHistory(deleteSession(id));
+          if (session?.id === id) setSession(null);
+        }}
+        onClearAll={() => {
+          setHistory(clearHistory());
+          setSession(null);
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;

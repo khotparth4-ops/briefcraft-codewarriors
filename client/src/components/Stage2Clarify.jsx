@@ -1,0 +1,506 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  Check,
+  Clock,
+  Copy,
+  GitCompare,
+  Mail,
+  MessageSquare,
+  List,
+  ShieldAlert,
+  ThumbsUp,
+  ThumbsDown,
+} from 'lucide-react';
+import { api } from '../lib/api.js';
+
+function formatQuestions(selected, style, projectTitle) {
+  const lines = selected.map((q, i) => `${i + 1}. ${q.text}`);
+  if (style === 'email') {
+    return [
+      `Subject: Quick questions before we lock the ${projectTitle || 'project'} brief`,
+      '',
+      'Hi,',
+      '',
+      'Thanks for sharing the project details. To make sure we quote accurately and build exactly what you expect, could you confirm these points?',
+      '',
+      ...lines,
+      '',
+      'Once these are confirmed, I will send over the finalized brief and schedule.',
+      '',
+      'Best regards,',
+    ].join('\n');
+  }
+  if (style === 'whatsapp') {
+    return [
+      `Hi! Thanks for sharing the details for ${projectTitle || 'the project'}. Quick questions so we lock everything clearly before starting:`,
+      '',
+      ...selected.map((q, i) => `${i + 1}) ${q.text}`),
+      '',
+      'Reply whenever convenient and I will finalize the brief!',
+    ].join('\n');
+  }
+  return lines.join('\n');
+}
+
+const CHANGE_BADGE = {
+  new: { label: 'Added scope', color: 'var(--conf)', bg: 'var(--conf-bg)' },
+  modified: { label: 'Modified', color: 'var(--vague)', bg: 'var(--vague-bg)' },
+  removed: { label: 'Removed', color: 'var(--rev)', bg: 'var(--rev-bg)' },
+  resolves: { label: 'Answers question', color: 'var(--ok)', bg: 'var(--ok-bg)' },
+  already_included: { label: 'Already included', color: 'var(--muted)', bg: 'var(--band)' },
+};
+
+export function Stage2Clarify({
+  result,
+  questions,
+  onToggleQuestion,
+  onSelectAllQuestions,
+  scopeChecks,
+  onAddScopeCheck,
+  onDecideChange,
+  onNextStage,
+}) {
+  const [copiedId, setCopiedId] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [comparing, setComparing] = useState(false);
+  const [compareError, setCompareError] = useState('');
+
+  const riskFlags = result?.riskFlags || [];
+  const dateHints = result?.dateHints || [];
+  const selectedQuestions = questions.filter((q) => q.selected);
+
+  async function copyText(key, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(key);
+      setTimeout(() => setCopiedId((curr) => (curr === key ? '' : curr)), 1800);
+    } catch {
+      // ignore clipboard errors in headless environments
+    }
+  }
+
+  async function handleCompareReply() {
+    if (replyText.trim().length < 5) {
+      setCompareError('Paste at least 5 characters of the client reply.');
+      return;
+    }
+    setComparing(true);
+    setCompareError('');
+    try {
+      const response = await api.compareScope(result.analysis, replyText.trim());
+      onAddScopeCheck({
+        id: response.id,
+        replyText: replyText.trim(),
+        createdAt: response.createdAt,
+        response,
+        decisions: {},
+      });
+      setReplyText('');
+    } catch (err) {
+      setCompareError(err.message || 'Could not compare client reply.');
+    } finally {
+      setComparing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Terms Guard */}
+      {riskFlags.length > 0 && (
+        <section
+          className="rounded-2xl border p-5"
+          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--conf)' }}
+        >
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="size-5 shrink-0" style={{ color: 'var(--conf)' }} aria-hidden="true" />
+            <div>
+              <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--conf)' }}>
+                Terms guard · {riskFlags.length} risky clause{riskFlags.length === 1 ? '' : 's'}
+              </p>
+              <h3 className="font-display text-xl font-normal">Commercial terms to push back on</h3>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {riskFlags.map((flag) => (
+              <div
+                key={flag.id}
+                className="rounded-xl border p-3.5"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{flag.label}</span>
+                  <span className="hl-conflict rounded-xs px-1.5 py-0.5 text-xs">&ldquo;{flag.quote}&rdquo;</span>
+                </div>
+                <p className="mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>{flag.why}</p>
+                <div
+                  className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-xs"
+                  style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+                >
+                  <p className="min-w-0 flex-1 leading-relaxed">
+                    <span className="font-semibold">Suggested reply: </span>
+                    {flag.suggestedReply}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => copyText(`risk-${flag.id}`, flag.suggestedReply)}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+                  >
+                    {copiedId === `risk-${flag.id}` ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
+                    {copiedId === `risk-${flag.id}` ? 'Copied' : 'Copy reply'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Indian Festival & Relative Dates */}
+      {dateHints.length > 0 && (
+        <section
+          className="rounded-2xl border p-5"
+          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <div>
+                <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
+                  Dates to confirm · Never auto-locked
+                </p>
+                <h3 className="font-display text-xl font-normal">Festival &amp; relative date resolver</h3>
+              </div>
+            </div>
+            {dateHints.length > 1 && (
+              <button
+                type="button"
+                onClick={() => copyText('all-dates', dateHints.map((d, i) => `${i + 1}. ${d.question}`).join('\n'))}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+              >
+                {copiedId === 'all-dates' ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
+                {copiedId === 'all-dates' ? 'Copied all' : 'Copy all questions'}
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {dateHints.map((hint) => (
+              <div
+                key={hint.id}
+                className="rounded-xl border p-3.5"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="hl-unclear rounded-xs px-1.5 py-0.5 text-xs font-medium">&ldquo;{hint.quote}&rdquo;</span>
+                  <span
+                    className="font-mono-code rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
+                    Suggested: {hint.readableDate} ({hint.suggestedDate})
+                  </span>
+                </div>
+                <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>{hint.explanation}</p>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 flex-1 text-xs font-medium">{hint.question}</p>
+                  <button
+                    type="button"
+                    onClick={() => copyText(`date-${hint.id}`, hint.question)}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
+                  >
+                    {copiedId === `date-${hint.id}` ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
+                    {copiedId === `date-${hint.id}` ? 'Copied' : 'Copy question'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Client Questions Selector */}
+      <section
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
+              Client questions · {selectedQuestions.length} of {questions.length} selected
+            </p>
+            <h3 className="font-display text-xl font-normal">Questions to send the client</h3>
+          </div>
+          {questions.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectAllQuestions(true)}
+                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectAllQuestions(false)}
+                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Copy format buttons */}
+        {questions.length > 0 && (
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {[
+              { id: 'email', label: 'Copy Email', icon: Mail },
+              { id: 'whatsapp', label: 'Copy WhatsApp', icon: MessageSquare },
+              { id: 'plain', label: 'Copy Plain List', icon: List },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={selectedQuestions.length === 0}
+                onClick={() => copyText(`q-${id}`, formatQuestions(selectedQuestions, id, result?.analysis?.projectTitle))}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
+                style={{
+                  borderColor: 'var(--line)',
+                  backgroundColor: id === 'whatsapp' ? 'var(--btn-bg)' : 'var(--bg)',
+                  color: id === 'whatsapp' ? 'var(--btn-fg)' : 'var(--ink)',
+                }}
+              >
+                {copiedId === `q-${id}` ? <Check className="size-3.5" /> : <Icon className="size-3.5" aria-hidden="true" />}
+                {copiedId === `q-${id}` ? 'Copied!' : label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {questions.length === 0 ? (
+          <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
+            No open clarification questions remain. Every core detail is confirmed.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {questions.map((q) => (
+              <li
+                key={q.id}
+                className="flex items-start gap-3 rounded-xl border p-3"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+              >
+                <input
+                  id={`q-check-${q.id}`}
+                  type="checkbox"
+                  checked={Boolean(q.selected)}
+                  onChange={() => onToggleQuestion(q.id)}
+                  className="mt-1 size-4 shrink-0 accent-amber-700"
+                />
+                <label htmlFor={`q-check-${q.id}`} className="min-w-0 flex-1 cursor-pointer text-sm leading-snug">
+                  <span className="block">{q.text}</span>
+                  <span className="mt-1 inline-flex items-center gap-2 text-[11px]" style={{ color: 'var(--faint)' }}>
+                    <span className="uppercase">{q.priority} priority</span>
+                    <span>·</span>
+                    <span>{q.group.replace(/_/g, ' ')}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Client's Reply Comparator */}
+      <section
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+      >
+        <div className="flex items-center gap-2">
+          <GitCompare className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+          <div>
+            <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
+              Scope comparator · Accept or reject every change
+            </p>
+            <h3 className="font-display text-xl font-normal">Paste the client&apos;s reply</h3>
+          </div>
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+          When the client replies with answers or extra requests, paste it here. BriefReady flags new scope, modifications,
+          and resolved questions — nothing changes in your brief until you click Accept.
+        </p>
+
+        <textarea
+          rows={4}
+          value={replyText}
+          onChange={(e) => setReplyText(e.target.value)}
+          placeholder="Paste the client's follow-up WhatsApp message or email reply…"
+          className="mt-3 w-full resize-y rounded-xl border p-3 text-sm leading-relaxed"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}
+        />
+
+        {compareError && (
+          <p className="mt-2 text-xs font-medium" role="alert" style={{ color: 'var(--conf)' }}>
+            {compareError}
+          </p>
+        )}
+
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            disabled={comparing || replyText.trim().length < 5}
+            onClick={handleCompareReply}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-45"
+            style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
+          >
+            <GitCompare className="size-4" aria-hidden="true" />
+            {comparing ? 'Comparing reply…' : 'Compare against brief'}
+          </button>
+        </div>
+
+        {/* Compared Scope Checks */}
+        {scopeChecks.length > 0 && (
+          <div className="mt-5 space-y-4 border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+            {scopeChecks.map((sc, idx) => (
+              <div
+                key={sc.id}
+                className="rounded-xl border p-4"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                    Reply #{idx + 1} · {new Date(sc.createdAt).toLocaleTimeString()}
+                  </span>
+                  {sc.response?.summary?.scopeExpansion && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      style={{ backgroundColor: 'var(--conf-bg)', color: 'var(--conf)' }}
+                    >
+                      <AlertTriangle className="size-3.5" aria-hidden="true" />
+                      Scope expansion detected
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>
+                  {sc.response?.summary?.verdict}
+                </p>
+
+                <div className="mt-3 space-y-2.5">
+                  {(sc.response?.changes || []).map((ch) => {
+                    const decision = sc.decisions?.[ch.id] || 'pending';
+                    const badge = CHANGE_BADGE[ch.type] || CHANGE_BADGE.new;
+                    return (
+                      <div
+                        key={ch.id}
+                        className="rounded-lg border p-3"
+                        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ backgroundColor: badge.bg, color: badge.color }}
+                          >
+                            {badge.label}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onDecideChange(sc.id, ch.id, decision === 'accepted' ? 'pending' : 'accepted')}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
+                              style={{
+                                borderColor: decision === 'accepted' ? 'var(--ok)' : 'var(--line)',
+                                backgroundColor: decision === 'accepted' ? 'var(--ok-bg)' : 'var(--bg)',
+                                color: decision === 'accepted' ? 'var(--ok)' : 'var(--ink)',
+                              }}
+                            >
+                              <ThumbsUp className="size-3.5" aria-hidden="true" />
+                              {decision === 'accepted' ? 'Accepted' : 'Accept'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDecideChange(sc.id, ch.id, decision === 'rejected' ? 'pending' : 'rejected')}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
+                              style={{
+                                borderColor: decision === 'rejected' ? 'var(--conf)' : 'var(--line)',
+                                backgroundColor: decision === 'rejected' ? 'var(--conf-bg)' : 'var(--bg)',
+                                color: decision === 'rejected' ? 'var(--conf)' : 'var(--muted)',
+                              }}
+                            >
+                              <ThumbsDown className="size-3.5" aria-hidden="true" />
+                              {decision === 'rejected' ? 'Rejected' : 'Reject'}
+                            </button>
+                          </div>
+                        </div>
+                        <p className="mt-2 text-sm font-semibold">{ch.title}</p>
+                        {ch.detail && ch.detail !== ch.title && (
+                          <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>{ch.detail}</p>
+                        )}
+                        {ch.evidence?.[0]?.quote && (
+                          <p className="mt-1.5 text-xs">
+                            <span className="hl-confirmed px-1">&ldquo;{ch.evidence[0].quote}&rdquo;</span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Request Timeline */}
+      <section
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+      >
+        <div className="flex items-center gap-2">
+          <Clock className="size-4 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+          <h3 className="text-sm font-semibold uppercase" style={{ color: 'var(--accent)' }}>Request timeline</h3>
+        </div>
+        <ol className="mt-3 space-y-2.5 border-l-2 pl-4 text-xs" style={{ borderColor: 'var(--line)' }}>
+          <li>
+            <p className="font-semibold">Initial client request</p>
+            <p style={{ color: 'var(--faint)' }}>
+              {new Date(result.createdAt).toLocaleString()} · {result.originalText.length.toLocaleString()} chars · {result.lens?.name}
+            </p>
+          </li>
+          {scopeChecks.map((sc, idx) => {
+            const changes = sc.response?.changes || [];
+            const acc = changes.filter((c) => sc.decisions?.[c.id] === 'accepted').length;
+            const rej = changes.filter((c) => sc.decisions?.[c.id] === 'rejected').length;
+            return (
+              <li key={sc.id}>
+                <p className="font-semibold">Client reply #{idx + 1}</p>
+                <p className="line-clamp-1" style={{ color: 'var(--muted)' }}>&ldquo;{sc.replyText}&rdquo;</p>
+                <p style={{ color: 'var(--faint)' }}>
+                  {new Date(sc.createdAt).toLocaleString()} · {acc} accepted, {rej} rejected, {changes.length - acc - rej} pending
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <div className="flex justify-end pt-2">
+        <button
+          type="button"
+          onClick={onNextStage}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+          style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
+        >
+          Next: Scope &amp; optional ideas
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}

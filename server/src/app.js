@@ -76,11 +76,11 @@ export function createApp({ cfg = loadConfig(), provider = undefined, accessLog 
   app.use('/api', apiRouter);
 
   // Serve built React SPA when running locally as a single process
-  const clientDist = fileURLToPath(new URL('../../../client/dist', import.meta.url));
+  const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
   if (!process.env.VERCEL && fs.existsSync(clientDist)) {
     app.use(express.static(clientDist, { index: 'index.html' }));
     app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
-      res.sendFile(path.join(clientDist, 'index.html'));
+      res.sendFile('index.html', { root: clientDist });
     });
   }
 
