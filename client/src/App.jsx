@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { LandingView } from './components/LandingView.jsx';
 import { WorkspaceView } from './components/WorkspaceView.jsx';
@@ -39,7 +39,9 @@ export function App() {
   const [domain, setDomain] = useState('auto');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [pendingText, setPendingText] = useState('');
+  // The review being shown: its text, then the server's result once it arrives.
+  const [review, setReview] = useState(null);
+  const runRef = useRef(0);
 
   // Active workspace session state
   const [session, setSession] = useState(null);
@@ -83,35 +85,49 @@ export function App() {
 
   async function runAnalysis(textToUse = requestText, domainToUse = domain) {
     const clean = textToUse.trim();
-    setPendingText(clean);
     if (clean.length < 20) {
       setError('Please enter at least 20 characters so BriefReady has enough detail to review.');
       return;
     }
     setError('');
     setIsSubmitting(true);
+    runRef.current += 1;
+    const run = runRef.current;
+    setReview({ run, text: clean, domain: domainToUse, result: null });
     try {
       const result = await api.analyse(clean, domainToUse);
-      const nextSession = {
-        id: result.id,
-        createdAt: result.createdAt,
-        requestText: clean,
-        domain: domainToUse,
-        result,
-        brief: result.brief,
-        questions: result.questions || [],
-        scopeChecks: [],
-        suggestions: [],
-        addedIdeaIds: [],
-      };
-      persistSession(nextSession);
-      setStage(1);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (run === runRef.current) setReview((r) => (r ? { ...r, result } : r));
     } catch (err) {
+      if (run !== runRef.current) return;
       setError(err.message || 'Could not review the request. Please try again.');
-    } finally {
-      setIsSubmitting(false);
+      closeReview();
     }
+  }
+
+  function closeReview() {
+    runRef.current += 1;
+    setReview(null);
+    setIsSubmitting(false);
+  }
+
+  // Opens the workspace once the steps have played, or as soon as the visitor skips them.
+  function openResult() {
+    const { result, text, domain: reviewedAs } = review;
+    persistSession({
+      id: result.id,
+      createdAt: result.createdAt,
+      requestText: text,
+      domain: reviewedAs,
+      result,
+      brief: result.brief,
+      questions: result.questions || [],
+      scopeChecks: [],
+      suggestions: [],
+      addedIdeaIds: [],
+    });
+    setStage(1);
+    closeReview();
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleToggleQuestion(qId) {
@@ -287,6 +303,7 @@ export function App() {
         <SharedBriefView hash={route.hash} onBackHome={handleGoHome} />
       ) : session ? (
         <WorkspaceView
+          key={session.id}
           result={session.result}
           brief={session.brief}
           questions={session.questions}
@@ -323,7 +340,9 @@ export function App() {
         />
       )}
 
-      <ReviewingModal open={isSubmitting} text={pendingText} />
+      {review && (
+        <ReviewingModal key={review.run} text={review.text} result={review.result} onDone={openResult} onCancel={closeReview} />
+      )}
 
       <HistoryDrawer
         open={historyOpen}
