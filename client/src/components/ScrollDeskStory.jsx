@@ -89,14 +89,14 @@ const INSPECT_CARDS = [
   },
 ];
 
-// Continuous 6-axis camera keyframes (zero step discontinuities!)
+// Continuous 6-axis camera keyframes (zero step discontinuities, generous right margin for tray)
 const CAM_KEYS = [
-  { p: 0.00, pos: [0.3, 4.9, 6.9], look: [0.0, 0.05, 0.1] },
-  { p: 0.18, pos: [0.0, 3.85, 5.1], look: [-0.2, 0.08, 0.22] },
-  { p: 0.36, pos: [-0.15, 3.55, 4.7], look: [-0.1, 0.08, 0.28] },
-  { p: 0.58, pos: [1.35, 3.65, 5.5], look: [1.15, 0.22, 0.12] },
-  { p: 0.78, pos: [0.35, 3.45, 5.4], look: [0.3, 0.42, -0.35] },
-  { p: 1.00, pos: [0.45, 4.4, 6.2], look: [0.35, 0.08, 0.12] },
+  { p: 0.00, pos: [0.35, 5.1, 7.3], look: [0.05, 0.05, 0.12] },
+  { p: 0.18, pos: [0.15, 4.1, 5.5], look: [0.05, 0.08, 0.24] },
+  { p: 0.36, pos: [0.05, 3.85, 5.2], look: [0.05, 0.08, 0.28] },
+  { p: 0.58, pos: [1.05, 4.35, 6.75], look: [0.85, 0.18, 0.15] },
+  { p: 0.78, pos: [0.35, 3.75, 5.85], look: [0.30, 0.38, -0.28] },
+  { p: 1.00, pos: [0.60, 4.85, 7.1], look: [0.45, 0.08, 0.15] },
 ];
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -129,6 +129,8 @@ const PAPER_W = 2.6;
 const PAPER_D = 1.85;
 const REQ_TEX_W = 768;
 const REQ_TEX_H = 546;
+const TRAY_X = 2.38;
+const TRAY_Z = 0.92;
 
 function makeWalnutTexture() {
   const c = document.createElement('canvas');
@@ -220,28 +222,29 @@ function buildRequestTextureAndMetrics() {
     { text: 'Budget: Rs 60,000', bg: '#d4efd0', line: '#1f702b' },
   ], 44, 272);
 
-  // Measure exact Email & Phone coordinates in monospace font
+  // Draw labels & contact values at deterministic fixed X coordinates (zero kerning drift)
   ctx.font = '22px monospace';
-  const emailLabel = 'Email:  ';
+  const emailLabel = 'Email:';
   const emailVal = 'ananya@crumbco.in';
-  const phoneLabel = 'Phone:  ';
+  const phoneLabel = 'Phone:';
   const phoneVal = '+91 98220 44556';
-
-  const emailStartPx = 44 + ctx.measureText(emailLabel).width;
-  const emailWidthPx = ctx.measureText(emailVal).width;
-  const phoneStartPx = 44 + ctx.measureText(phoneLabel).width;
-  const phoneWidthPx = ctx.measureText(phoneVal).width;
+  const valStartPx = 154;
 
   ctx.fillStyle = '#52493d';
-  ctx.fillText(emailLabel + emailVal, 44, 360);
-  ctx.fillText(phoneLabel + phoneVal, 44, 418);
+  ctx.fillText(emailLabel, 44, 360);
+  ctx.fillText(emailVal, valStartPx, 360);
+  ctx.fillText(phoneLabel, 44, 418);
+  ctx.fillText(phoneVal, valStartPx, 418);
+
+  const emailWidthPx = ctx.measureText(emailVal).width;
+  const phoneWidthPx = ctx.measureText(phoneVal).width;
 
   ctx.fillStyle = '#a8261b';
   ctx.font = '20px sans-serif';
   ctx.fillText('Terms: “unlimited revisions & payment after launch”', 44, 488);
 
   const pxToStrip = (startPx, widthPx, baselineY) => {
-    const padPx = 14;
+    const padPx = 22;
     const centerPxX = startPx + widthPx / 2;
     const centerPxY = baselineY - 7;
     return {
@@ -255,8 +258,8 @@ function buildRequestTextureAndMetrics() {
   texture.colorSpace = THREE.SRGBColorSpace;
   return {
     texture,
-    emailStrip: pxToStrip(emailStartPx, emailWidthPx, 360),
-    phoneStrip: pxToStrip(phoneStartPx, phoneWidthPx, 418),
+    emailStrip: pxToStrip(valStartPx, emailWidthPx, 360),
+    phoneStrip: pxToStrip(valStartPx, phoneWidthPx, 418),
   };
 }
 
@@ -530,7 +533,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     trayRimE.position.set(0.84, 0.07, 0);
     const trayRimW = trayRimE.clone(); trayRimW.position.x = -0.84;
     trayGroup.add(trayFloor, trayRimN, trayRimS, trayRimE, trayRimW);
-    trayGroup.position.set(2.85, 0.04, 1.05);
+    trayGroup.position.set(TRAY_X, 0.04, TRAY_Z);
     trayGroup.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(trayGroup);
 
@@ -628,7 +631,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const briefTex = new THREE.CanvasTexture(briefCanvas);
     briefTex.colorSpace = THREE.SRGBColorSpace;
     const briefFolio = new THREE.Mesh(
-      new THREE.BoxGeometry(2.55, 0.04, 1.90),
+      new THREE.BoxGeometry(2.42, 0.04, 1.82),
       new THREE.MeshStandardMaterial({ map: briefTex, roughness: 0.45 }),
     );
     briefFolio.castShadow = true;
@@ -746,20 +749,20 @@ export function ScrollDeskStory({ onFocusComposer }) {
       const reqOut = smooth(0.74, 0.84, p);
       reqPaper.visible = reqOut < 0.99;
       reqPaper.position.set(
-        lerp(-3.2, -0.25, reqIn) - reqOut * 3.1,
+        lerp(-3.0, 0.05, reqIn) - reqOut * 3.3,
         0.032,
         lerp(1.0, 0.25, reqIn),
       );
       reqPaper.rotation.set(0, lerp(0.22, 0.03, reqIn), 0);
       reqPaper.scale.setScalar(1 - reqOut * 0.18);
 
-      // Ch 2 (0.18..0.36): gold scan beam + exact measured redaction strips (scale.x wipe + peek slide)
-      const scanT = smooth(0.18, 0.30, p);
-      scanBeam.visible = p > 0.17 && p < 0.35;
+      // Ch 2 (0.18..0.36): gold scan beam + full redaction strips seated by p = 0.25 (before Ch 2 center 0.28)
+      const scanT = smooth(0.18, 0.28, p);
+      scanBeam.visible = p > 0.17 && p < 0.34;
       scanBeamMat.opacity = Math.sin(scanT * Math.PI) * 0.42;
       scanBeam.position.set(reqPaper.position.x, 0.075, reqPaper.position.z + lerp(-0.85, 0.85, scanT));
 
-      const maskOn = smooth(0.21, 0.31, p);
+      const maskOn = smooth(0.19, 0.25, p);
       const peekShift = peekAmt * 1.05;
       stripEmail.mesh.visible = maskOn > 0.02 && reqPaper.visible;
       stripPhone.mesh.visible = maskOn > 0.02 && reqPaper.visible;
@@ -787,13 +790,13 @@ export function ScrollDeskStory({ onFocusComposer }) {
       setFil(filForm, reqPaper.position.x - 0.5, 0.055, reqPaper.position.z - 0.2, cardForm.position.x - 0.3, cardForm.position.y, cardForm.position.z, filAlpha);
       setFil(filBudget, reqPaper.position.x + 0.45, 0.055, reqPaper.position.z + 0.04, cardBudget.position.x - 0.3, cardBudget.position.y, cardBudget.position.z, filAlpha);
 
-      // cardSeo drops squarely inside trayGroup (2.85, 0.088, 1.05) — 0.13 clearance from all walls
+      // cardSeo drops squarely inside trayGroup (TRAY_X, 0.088, TRAY_Z) — 0.13 clearance from all walls
       const seoIn = smooth(0.38, 0.48, p);
       cardSeo.visible = p > 0.37;
       cardSeo.position.set(
-        lerp(1.25, 2.85, seoIn),
+        lerp(1.15, TRAY_X, seoIn),
         lerp(0.62, 0.088, seoIn),
-        lerp(-0.4, 1.05, seoIn),
+        lerp(-0.4, TRAY_Z, seoIn),
       );
       cardSeo.rotation.set(0, lerp(-0.18, 0, seoIn), 0);
 
@@ -804,7 +807,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
         const down = smooth(0.46, 0.52, p);
         const up = smooth(0.54, 0.60, p);
         const pressY = lerp(2.6, 0.108, down) + up * 2.5;
-        stampGroup.position.set(2.85, pressY, 1.05);
+        stampGroup.position.set(TRAY_X, pressY, TRAY_Z);
       }
 
       // Ch 4 (0.59..0.78): conflict cards + crimson pin + taut cords (cleanly separated, ZERO overlap)
@@ -828,10 +831,10 @@ export function ScrollDeskStory({ onFocusComposer }) {
       setFil(filConfA, 0.30, 0.42, -0.58, cardConfA.position.x + 0.55, cardConfA.position.y, cardConfA.position.z, cordAlpha);
       setFil(filConfB, 0.30, 0.42, -0.58, cardConfB.position.x - 0.55, cardConfB.position.y, cardConfB.position.z, cordAlpha);
 
-      // Ch 5 (0.78..1.00): Final Brief slides in cleanly unobstructed at (0.30, 0.052, 0.12)
+      // Ch 5 (0.78..1.00): Final Brief slides in cleanly unobstructed at (0.08, 0.052, 0.12)
       const briefIn = smooth(0.77, 0.89, p);
       briefFolio.visible = p > 0.76;
-      briefFolio.position.set(lerp(5.2, 0.30, briefIn), 0.052, 0.12);
+      briefFolio.position.set(lerp(5.2, 0.08, briefIn), 0.052, 0.12);
       briefFolio.rotation.set(0, lerp(-0.14, 0.0, briefIn), 0);
 
       const tbcStep = smooth(0.86, 0.95, p);
@@ -849,7 +852,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
       const ck = sampleCamKeys(p);
       const isPortrait = aspect < 0.95;
       const distScale = isPortrait ? Math.min(1.85, 1.18 / Math.max(0.52, aspect)) : 1.0;
-      const desktopShiftX = aspect >= 1.15 ? -0.95 : 0; // Keep 3D subject cleanly RIGHT of the left caption on desktop!
+      const desktopShiftX = aspect >= 1.15 ? -0.62 : 0; // Room for left caption while keeping right tray fully visible!
 
       if (!dragging) {
         view.yaw = lerp(view.yaw, 0, 0.09);
@@ -1108,7 +1111,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
                     type="button"
                     aria-current={active ? 'step' : undefined}
                     onClick={() => jumpToProgress(c.at)}
-                    className="btn-tactile font-mono-code inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+                    className="font-mono-code inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium active:scale-[0.97]"
                     style={{
                       backgroundColor: active ? '#e5b869' : 'transparent',
                       color: active ? '#171411' : '#d7cbb7',

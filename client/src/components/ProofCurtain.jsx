@@ -254,37 +254,24 @@ export function ProofCurtain({ onTryExample }) {
         Raw client WhatsApp message before review: Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a modern 4-page site quickly (jaldi, achha sa) with a WhatsApp order form before Diwali. Actually we need 8 pages total. Budget around Rs 60,000. Unlimited revisions and payment after launch please.
       </p>
 
-      {/* DESKTOP (>= 640px): Same-cell CSS Grid overlay — ZERO height clipping, handle in top header band */}
+      {/* DESKTOP (>= 640px): Dedicated top drag rail + same-cell CSS Grid overlay (ZERO clipping or text overlap) */}
       <div
         ref={stageRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
-        className="paper-card relative mt-5 hidden select-none overflow-hidden rounded-2xl sm:grid"
+        className="paper-card relative mt-5 hidden select-none overflow-hidden rounded-2xl sm:block"
         style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'ew-resize' }}
       >
-        <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
-          <AfterContent />
-        </div>
-
+        {/* Dedicated top drag rail above both Before/After headers — knob NEVER overlaps body or header text */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
-          style={{
-            backgroundColor: 'var(--band)',
-            clipPath: `inset(0 ${100 - split}% 0 0)`,
-          }}
+          className="relative flex h-12 items-center justify-between border-b px-6 text-[11px] font-medium"
+          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--faint)' }}
         >
-          <BeforeContent />
-        </div>
-
-        {/* Pure GPU percentage translate3d divider — zero x=0 flash, handle sits in top header band */}
-        <div
-          className="pointer-events-none absolute inset-0 z-10"
-          style={{ transform: `translate3d(${split}%, 0, 0)` }}
-        >
-          <div className="h-full w-0.5 -translate-x-1/2" style={{ backgroundColor: 'var(--accent-hi)' }} />
+          <span className="font-mono-code">← Drag to compare →</span>
+          <span className="font-mono-code tabular-nums">{split}% raw · {100 - split}% verified</span>
+          {/* Draggable 44px brass knob clamped cleanly inside [26px, calc(100% - 26px)] so it never clips */}
           <div
             role="slider"
             tabIndex={0}
@@ -297,8 +284,9 @@ export function ProofCurtain({ onTryExample }) {
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             onKeyDown={handleKeyDown}
-            className="pointer-events-auto absolute left-0 top-3 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border-2 shadow-md"
+            className="pointer-events-auto absolute top-1/2 z-20 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-md"
             style={{
+              left: `clamp(26px, ${split}%, calc(100% - 26px))`,
               backgroundColor: 'var(--walnut)',
               borderColor: 'var(--accent-hi)',
               color: '#f3e2bd',
@@ -307,6 +295,32 @@ export function ProofCurtain({ onTryExample }) {
             }}
           >
             <GripVertical className="size-4" aria-hidden="true" />
+          </div>
+        </div>
+
+        {/* Same-cell grid comparison stage below the drag rail */}
+        <div className="relative grid">
+          <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
+            <AfterContent />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
+            style={{
+              backgroundColor: 'var(--band)',
+              clipPath: `inset(0 ${100 - split}% 0 0)`,
+            }}
+          >
+            <BeforeContent />
+          </div>
+
+          {/* Pure GPU percentage translate3d vertical brass hairline */}
+          <div
+            className="pointer-events-none absolute inset-0 z-10"
+            style={{ transform: `translate3d(${split}%, 0, 0)` }}
+          >
+            <div className="h-full w-0.5 -translate-x-1/2" style={{ backgroundColor: 'var(--accent-hi)' }} />
           </div>
         </div>
       </div>
