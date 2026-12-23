@@ -89,7 +89,7 @@ export function Stage3Scope({
             className="mt-4 rounded-xl border p-4 text-sm"
             style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--muted)' }}
           >
-            No deliverables are confirmed yet. BriefReady never invents checklist tasks from unconfirmed or vague text.
+            No deliverables are confirmed yet. BriefCraft never invents checklist tasks from unconfirmed or vague text.
             Confirm the deliverables with the client (or accept a client reply in Stage 2) and they will appear here.
           </div>
         ) : (

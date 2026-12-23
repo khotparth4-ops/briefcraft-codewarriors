@@ -1,6 +1,6 @@
 /**
  * Output invariant checker: refuses to return any analysis that violates
- * BriefReady's zero-assumption guarantees.
+ * BriefCraft's zero-assumption guarantees.
  */
 
 export function checkInvariants(result) {

@@ -86,7 +86,7 @@ export function App() {
   async function runAnalysis(textToUse = requestText, domainToUse = domain) {
     const clean = textToUse.trim();
     if (clean.length < 20) {
-      setError('Please enter at least 20 characters so BriefReady has enough detail to review.');
+      setError('Please enter at least 20 characters so BriefCraft has enough detail to review.');
       return;
     }
     setError('');

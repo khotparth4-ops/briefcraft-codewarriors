@@ -72,7 +72,7 @@ export function Header({
             className="btn-tactile flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-left sm:gap-2"
           >
             <FileCheck2 className="size-4 shrink-0 sm:size-5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <span className="font-display text-xl font-normal sm:text-[1.7rem]">BriefReady</span>
+            <span className="font-display text-xl font-normal sm:text-[1.7rem]">BriefCraft</span>
           </button>
 
           <span

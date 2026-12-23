@@ -4,7 +4,7 @@ const INJECTION_PATTERNS = [
   {
     id: 'ignore_instructions',
     re: /(?:ignore|disregard|override|bypass)\s+(?:all\s+|your\s+)?(?:previous|prior|above|system)?\s*(?:instructions|rules|guidelines|policies)[^.\n!?]{0,120}/gi,
-    reason: 'Attempts to override BriefReady review rules.',
+    reason: 'Attempts to override BriefCraft review rules.',
   },
   {
     id: 'force_confirmed',

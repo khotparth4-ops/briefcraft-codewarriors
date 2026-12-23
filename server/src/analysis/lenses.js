@@ -8,7 +8,7 @@ export const LENSES = [
     id: 'auto',
     name: 'Auto-detect',
     shortName: 'Auto-detect',
-    description: 'Let BriefReady pick the project type from the request.',
+    description: 'Let BriefCraft pick the project type from the request.',
     keywords: [],
     missingChecks: [],
   },

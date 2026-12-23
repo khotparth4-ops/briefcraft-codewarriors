@@ -24,7 +24,7 @@ export function SharedBriefView({ hash, onBackHome }) {
           style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Open BriefReady
+          Open BriefCraft
         </button>
         {brief && (
           <button
@@ -60,7 +60,7 @@ export function SharedBriefView({ hash, onBackHome }) {
           style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
         >
           <p className="text-sm" style={{ color: 'var(--accent)' }}>
-            BriefReady · Read-only shared brief
+            BriefCraft · Read-only shared brief
           </p>
           <h1 className="font-display mt-1 text-3xl font-normal">{brief.title}</h1>
           {brief.readiness && (

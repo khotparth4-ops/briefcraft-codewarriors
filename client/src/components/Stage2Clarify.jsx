@@ -334,7 +334,7 @@ export function Stage2Clarify({
           </div>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-          When the client replies with answers or extra requests, paste it here. BriefReady flags new scope, modifications,
+          When the client replies with answers or extra requests, paste it here. BriefCraft flags new scope, modifications,
           and resolved questions — nothing changes in your brief until you click Accept.
         </p>
 

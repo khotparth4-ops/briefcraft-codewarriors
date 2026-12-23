@@ -93,7 +93,7 @@ async function main() {
   }
 
   const pct = (a, b) => (b === 0 ? '100.0%' : `${((a / b) * 100).toFixed(1)}%`);
-  console.log('\nBriefReady Evaluation Harness Summary (20 multi-domain cases)');
+  console.log('\nBriefCraft Evaluation Harness Summary (20 multi-domain cases)');
   console.log('-------------------------------------------------------------');
   console.log(`Safety invariants passed  : ${totals.invariantsPassed}/${totals.cases} (${pct(totals.invariantsPassed, totals.cases)})`);
   console.log(`Unsupported confirmations : ${totals.unsupportedConfirmed} (0.0% target)`);

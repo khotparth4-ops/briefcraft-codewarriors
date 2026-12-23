@@ -1,9 +1,9 @@
-# BriefReady — Zero-Assumption Project Brief Review
+# BriefCraft — Zero-Assumption Project Brief Review
 
 > **Understand everything before you build anything.**
 > Built from scratch for the **Code Warriors** hackathon.
 
-BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, screenshots, or voice dictation — in English, Hindi, or Hinglish) into a **verified, quote-backed project brief**. Every confirmed item is checked by code against exact character offsets in the client's message; anything vague, missing, or contradictory stays explicitly marked **`TO BE CONFIRMED`**.
+BriefCraft turns messy client messages (WhatsApp, email, call notes, PDFs, screenshots, or voice dictation — in English, Hindi, or Hinglish) into a **verified, quote-backed project brief**. Every confirmed item is checked by code against exact character offsets in the client's message; anything vague, missing, or contradictory stays explicitly marked **`TO BE CONFIRMED`**.
 
 ---
 
@@ -26,7 +26,7 @@ BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, scree
 - **Indian Festival & Relative Date Resolver (2026–2027):** Converts phrases like `"before Diwali"`, `"Diwali ke 10 din pehle"`, or `"month end"` into suggested calendar dates and a client confirmation question (never auto-locked).
 - **Transparent 0–100 Readiness Score:** Expandable factor-by-factor score breakdown (completeness, deadline, deliverables, responsibilities, budget/tech, conflict penalties).
 - **Two-Call AI Pipeline Checked by Code:** Call 1 extracts explicit points & contradictions → deterministic code verifies every verbatim quote and runs vague/terms/festival/conflict guards → Call 2 refines the confirmed-only overview & client questions → invariant checker validates output before returning.
-- **Honest Quick-Check Fallback:** If no `GEMINI_API_KEY` is configured (or the provider is unreachable), BriefReady switches transparently to rules-only Quick Check mode and confirms **0 items** rather than faking results.
+- **Honest Quick-Check Fallback:** If no `GEMINI_API_KEY` is configured (or the provider is unreachable), BriefCraft switches transparently to rules-only Quick Check mode and confirms **0 items** rather than faking results.
 
 ### 3. Four-Stage Guided Workspace
 1. **Stage 1 — Understood:** Readiness score & math breakdown, PII/injection notices, status filters, contradictions, and grouped requirement cards synced side-by-side with the clickable verbatim **Original Request Panel** (distinguishable by both color and underline style for colorblind and print accessibility).
@@ -40,7 +40,7 @@ BriefReady turns messy client messages (WhatsApp, email, call notes, PDFs, scree
 ## Architecture
 
 ```text
-briefready-codewarriors/
+briefcraft-codewarriors/
 ├── api/index.js              # Vercel serverless entry wrapping Express app
 ├── client/                   # React 19 + Vite 6 + Tailwind CSS v4 frontend
 │   ├── index.html

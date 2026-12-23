@@ -57,7 +57,7 @@ test('full-stack E2E smoke: built SPA, /brief/ fallback, security headers, /api/
       const rHome = await fetch(`${base}/`);
       assert.equal(rHome.status, 200);
       const html = await rHome.text();
-      assert.match(html, /<title>BriefReady/);
+      assert.match(html, /<title>BriefCraft/);
 
       const rBrief = await fetch(`${base}/brief/`);
       assert.equal(rBrief.status, 200);

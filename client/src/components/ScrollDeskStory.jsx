@@ -38,7 +38,7 @@ const CHAPTERS = [
     num: '04',
     label: 'Check',
     title: 'Contradictions stay open.',
-    body: '“4-page site” and “8 pages total” cannot both be true. BriefReady pins them side by side and leaves the choice to the client.',
+    body: '“4-page site” and “8 pages total” cannot both be true. BriefCraft pins them side by side and leaves the choice to the client.',
   },
   {
     from: 0.78,
@@ -86,7 +86,7 @@ const INSPECT_CARDS = [
     badge: 'Conflict, second side',
     kind: 'conflict',
     quote: '8 pages total',
-    note: 'Clashes directly with “4-page site”. BriefReady never guesses or averages conflicting requirements.',
+    note: 'Clashes directly with “4-page site”. BriefCraft never guesses or averages conflicting requirements.',
   },
 ];
 
@@ -1584,7 +1584,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     <section
       ref={sectionRef}
       id="desk-story"
-      aria-label="How BriefReady turns a request into a verified brief"
+      aria-label="How BriefCraft turns a request into a verified brief"
       className="desk-story-height relative overflow-x-clip"
       style={{ backgroundColor: '#100b08' }}
     >

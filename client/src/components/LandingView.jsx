@@ -127,7 +127,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
       <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-4 px-3 pb-9 pt-9 sm:px-6 sm:pb-11 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-end">
         <h1 className="font-display hero-title">Understand everything before you build anything.</h1>
         <p className="max-w-[46ch] text-base leading-relaxed lg:pb-1.5" style={{ color: 'var(--muted)' }}>
-          Paste a messy client message. BriefReady marks what is agreed, what is vague and what is missing, using their exact words.
+          Paste a messy client message. BriefCraft marks what is agreed, what is vague and what is missing, using their exact words.
         </p>
       </div>
 
@@ -174,7 +174,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         <div className="mx-auto max-w-6xl px-3 sm:px-6">
           <h2 className="font-display max-w-[14ch] text-4xl leading-[1.04] sm:text-[3.4rem]">Don&apos;t assume. Ask first.</h2>
           <button type="button" onClick={() => focusComposer()} className="brass-btn btn-tactile mt-8">Paste a request</button>
-          <p className="mt-16 text-sm" style={{ color: 'var(--muted)' }}>BriefReady needs no account, and your history never leaves this browser.</p>
+          <p className="mt-16 text-sm" style={{ color: 'var(--muted)' }}>BriefCraft needs no account, and your history never leaves this browser.</p>
         </div>
       </footer>
     </main>

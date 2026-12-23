@@ -1,6 +1,6 @@
 /**
  * Optional Google Sign-In via Firebase Auth.
- * BriefReady works 100% in Guest mode when VITE_FIREBASE_* variables are omitted.
+ * BriefCraft works 100% in Guest mode when VITE_FIREBASE_* variables are omitted.
  */
 
 const firebaseConfig = {
