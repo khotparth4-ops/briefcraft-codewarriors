@@ -2,6 +2,7 @@
   "name": "briefready-codewarriors",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "BriefReady — Zero-assumption project brief review built for Code Warriors",
   "workspaces": [
     "server",
