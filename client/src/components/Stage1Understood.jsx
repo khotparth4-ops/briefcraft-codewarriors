@@ -229,7 +229,16 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
               <article
                 key={c.id}
                 id={`review-item-${c.id}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
                 onClick={() => onSelectItem(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectItem(c.id);
+                  }
+                }}
                 className="cursor-pointer rounded-xl border p-4 transition-colors"
                 style={{
                   backgroundColor: 'var(--paper)',
@@ -271,7 +280,16 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
               <article
                 key={r.id}
                 id={`review-item-${r.id}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
                 onClick={() => onSelectItem(r.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectItem(r.id);
+                  }
+                }}
                 className="cursor-pointer rounded-xl border p-4 transition-colors"
                 style={{
                   backgroundColor: 'var(--paper)',

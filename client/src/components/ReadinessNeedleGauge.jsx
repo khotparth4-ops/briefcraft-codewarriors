@@ -1,11 +1,13 @@
 /**
- * Calibrated Analog Brass-Needle Readiness Meter (Concept C USP).
- * Animates needle sweep via compositor transform: rotate() with Emil Kowalski instrument easing.
+ * Calibrated Analog Brass-Needle Readiness Meter.
+ * Animates needle rotate() and progress arc stroke-dashoffset in tight 260ms sync.
  */
+const ARC_LENGTH = 169.65;
+
 export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmedCount = 0, totalCount = 0 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
-  // Map 0..100 to -90deg..+90deg
   const needleAngle = -90 + (clamped / 100) * 180;
+  const arcOffset = ARC_LENGTH * (1 - clamped / 100);
 
   const scoreColor = clamped >= 80
     ? 'var(--ok)'
@@ -15,7 +17,6 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         ? 'var(--vague)'
         : 'var(--conf)';
 
-  // Generate 11 calibrated brass tick marks along the 180-deg semicircle
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const deg = -180 + i * 18;
     const rad = (deg * Math.PI) / 180;
@@ -44,7 +45,6 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         role="img"
         aria-label={`Readiness score ${clamped} out of 100, ${label}`}
       >
-        {/* Background track */}
         <path
           d="M 16 66 A 54 54 0 0 1 124 66"
           fill="none"
@@ -53,17 +53,17 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
           strokeLinecap="round"
         />
 
-        {/* Progress arc */}
         <path
           d="M 16 66 A 54 54 0 0 1 124 66"
           fill="none"
           stroke={scoreColor}
           strokeWidth="8"
           strokeLinecap="round"
-          strokeDasharray={`${Math.max(2, (clamped / 100) * 169.6)} 170`}
+          strokeDasharray={ARC_LENGTH}
+          strokeDashoffset={arcOffset}
+          style={{ transition: 'stroke-dashoffset 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
         />
 
-        {/* Calibrated instrument ticks */}
         {ticks.map((tk, idx) => (
           <line
             key={idx}
@@ -77,19 +77,17 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
           />
         ))}
 
-        {/* Rotating brass needle (GPU transform only) */}
         <g
           style={{
             transformOrigin: '70px 66px',
             transform: `rotate(${needleAngle}deg)`,
-            transition: 'transform 620ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
           <line x1="70" y1="66" x2="70" y2="20" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
           <polygon points="70,15 67.5,23 72.5,23" fill="var(--accent)" />
         </g>
 
-        {/* Brass pivot cap */}
         <circle cx="70" cy="66" r="5" fill="var(--ink)" />
         <circle cx="70" cy="66" r="2.2" fill="var(--accent-hi)" />
 
@@ -97,16 +95,18 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         <text x="115" y="79" fontSize="8" fill="var(--faint)" className="font-mono-code">100</text>
       </svg>
 
-      <div className="mt-1 flex items-baseline gap-1.5">
-        <span className="font-display tabular-nums text-2xl font-normal" style={{ color: scoreColor }}>
-          {clamped}
+      <div aria-live="polite" className="flex flex-col items-center">
+        <div className="mt-1 flex items-baseline gap-1.5">
+          <span className="font-display tabular-nums text-2xl font-normal" style={{ color: scoreColor }}>
+            {clamped}
+          </span>
+          <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>/100</span>
+        </div>
+        <span className="text-xs font-semibold" style={{ color: scoreColor }}>{label}</span>
+        <span className="font-mono-code tabular-nums mt-0.5 text-[11px]" style={{ color: 'var(--faint)' }}>
+          {confirmedCount} of {totalCount} confirmed
         </span>
-        <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>/100</span>
       </div>
-      <span className="text-xs font-semibold" style={{ color: scoreColor }}>{label}</span>
-      <span className="font-mono-code tabular-nums mt-0.5 text-[11px]" style={{ color: 'var(--faint)' }}>
-        {confirmedCount} of {totalCount} confirmed
-      </span>
     </div>
   );
 }

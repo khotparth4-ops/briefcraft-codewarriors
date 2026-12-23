@@ -3,12 +3,12 @@ import {
   Mic,
   MicOff,
   Upload,
-  ArrowRight,
   Radar,
   ShieldCheck,
   AlertTriangle,
   CalendarClock,
   Sparkles,
+  FileSearch,
 } from 'lucide-react';
 import { SAMPLE_REQUESTS } from '../lib/examples.js';
 import { api } from '../lib/api.js';
@@ -33,7 +33,8 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
   const [proofVisible, setProofVisible] = useState(false);
   const fileRef = useRef(null);
   const recogRef = useRef(null);
-  const composerRef = useRef(null);
+  const textareaRef = useRef(null);
+  const lensRefs = useRef([]);
   const proofBandRef = useRef(null);
 
   const trimmedLen = text.trim().length;
@@ -41,7 +42,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
   const tooLong = text.length > 20000;
   const canSubmit = trimmedLen >= 20 && !tooLong && !isSubmitting;
 
-  // 0ms client-side Live Pre-Flight Risk Radar
+  // 0ms client-side Live Pre-Flight Risk Radar (feeds both marginalia strip & right-hand Specimen)
   const radar = useMemo(() => scanPreflight(text), [text]);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
       ([entry]) => {
         if (entry?.isIntersecting) {
           setProofVisible(true);
-          io.disconnect();
+          io.unobserve(node);
         }
       },
       { rootMargin: '0px 0px -80px 0px', threshold: 0.1 },
@@ -62,6 +63,27 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
     io.observe(node);
     return () => io.disconnect();
   }, []);
+
+  function handleLensKeyDown(e, index) {
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      nextIdx = (index + 1) % LENS_OPTIONS.length;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      nextIdx = (index - 1 + LENS_OPTIONS.length) % LENS_OPTIONS.length;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      nextIdx = LENS_OPTIONS.length - 1;
+    }
+    if (nextIdx >= 0) {
+      setDomain(LENS_OPTIONS[nextIdx].id);
+      lensRefs.current[nextIdx]?.focus();
+    }
+  }
 
   function handleVoiceToggle() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -142,199 +164,173 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
     }
   }
 
-  function handleLoadCurtainDemo() {
-    setText(CURTAIN_DEMO_TEXT);
-    setDomain('web_dev');
-    composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  function focusComposer(prefillText = null, prefillDomain = null) {
+    if (prefillText !== null) setText(prefillText);
+    if (prefillDomain !== null) setDomain(prefillDomain);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    textareaRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), reduced ? 0 : 420);
   }
 
   return (
-    <main className="pb-14 pt-8 sm:pt-12">
-      <div className="mx-auto max-w-5xl px-3 sm:px-6">
-        {/* Dramatic Editorial Hero */}
-        <section className="max-w-3xl">
-          <h1
-            className="font-display text-balance font-normal"
-            style={{ fontSize: 'clamp(2.35rem, 5.2vw, 4.1rem)', lineHeight: 1.04 }}
-          >
-            Understand everything before you build anything.
-          </h1>
-          <p className="text-pretty mt-4 max-w-2xl text-base leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
-            Paste a messy client message from WhatsApp or email. BriefReady separates what the client actually confirmed
-            from vague wording, contradictions, risky payment clauses, and missing dates — always quoting their exact words.
-          </p>
-        </section>
-
-        {/* Elevated Archival Paper Drafting Composer */}
+    <main className="pb-14 pt-7 sm:pt-11">
+      <div className="mx-auto max-w-6xl px-3 sm:px-6">
+        {/* Asymmetric 12-Col Broadsheet Hero (Participant B Foundation + C Live Radar) */}
         <section
-          ref={composerRef}
-          aria-label="Client request composer"
-          className="paper-card mt-7 rounded-2xl p-4 sm:p-6"
+          aria-label="Client request composer and live pre-flight summary"
+          className="grid gap-7 border-b pb-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start"
+          style={{ borderColor: 'var(--accent-hi)' }}
         >
-          {/* Project Type Lens Radio Group */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Project type">
-              {LENS_OPTIONS.map((opt) => {
-                const selected = domain === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setDomain(opt.id)}
-                    className="btn-tactile min-h-11 rounded-full border px-3.5 text-sm font-medium"
-                    style={{
-                      backgroundColor: selected ? 'var(--btn-bg)' : 'var(--bg)',
-                      color: selected ? 'var(--btn-fg)' : 'var(--muted)',
-                      borderColor: selected ? 'var(--btn-bg)' : 'var(--line)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            <span className="font-mono-code tabular-nums text-xs" style={{ color: tooLong ? 'var(--conf)' : 'var(--faint)' }}>
-              {text.length.toLocaleString()} / 20,000
-            </span>
-          </div>
+          {/* Left 7 Columns: Editorial Headline + Elevated Composer Desk */}
+          <div className="min-w-0">
+            <h1
+              className="font-display font-normal"
+              style={{ fontSize: 'clamp(2.35rem, 5vw, 3.95rem)', lineHeight: 1.03 }}
+            >
+              Understand everything before you build anything.
+            </h1>
+            <p className="mt-3.5 max-w-2xl text-base leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
+              Paste a messy client message from WhatsApp or email. BriefReady separates what the client confirmed
+              from vague wording, contradictions, risky terms, and missing dates — always quoting their exact words.
+            </p>
 
-          {/* Main Request Textarea */}
-          <label htmlFor="client-request-input" className="sr-only">
-            Client project request
-          </label>
-          <textarea
-            id="client-request-input"
-            rows={7}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Paste any client request here (WhatsApp message, email, or call notes — English, Hindi, or Hinglish)…"
-            className="w-full resize-y rounded-xl border p-4 text-base leading-relaxed focus:outline-none"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: tooLong ? 'var(--conf)' : 'var(--line)',
-              color: 'var(--ink)',
-            }}
-          />
-
-          {/* USP #1: 0ms Live Pre-Flight Risk Radar Strip */}
-          <div
-            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono-code font-medium" style={{ color: 'var(--accent)' }}>
-                <Radar className="size-3.5 shrink-0" aria-hidden="true" />
-                Pre-flight radar
-              </span>
-              {radar.total === 0 ? (
-                <span style={{ color: 'var(--faint)' }}>
-                  Type, paste, or pick an example — live 0ms trap scan runs as you type.
+            {/* Archival Paper Drafting Composer */}
+            <div className="paper-card mt-6 rounded-2xl p-4 sm:p-5">
+              {/* Project Type Lens Radio Group with full Arrow-key roving tabindex */}
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Project type">
+                  {LENS_OPTIONS.map((opt, idx) => {
+                    const selected = domain === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        ref={(el) => { lensRefs.current[idx] = el; }}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => setDomain(opt.id)}
+                        onKeyDown={(e) => handleLensKeyDown(e, idx)}
+                        className="btn-tactile min-h-11 rounded-full border px-3 text-xs font-medium sm:px-3.5 sm:text-sm"
+                        style={{
+                          backgroundColor: selected ? 'var(--btn-bg)' : 'var(--bg)',
+                          color: selected ? 'var(--btn-fg)' : 'var(--muted)',
+                          borderColor: selected ? 'var(--btn-bg)' : 'var(--line)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="font-mono-code tabular-nums text-xs" style={{ color: tooLong ? 'var(--conf)' : 'var(--faint)' }}>
+                  {text.length.toLocaleString()} / 20,000
                 </span>
-              ) : (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {radar.vague.length > 0 && (
-                    <span className="font-mono-code tabular-nums rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: 'var(--vague-bg)', color: 'var(--vague)' }}>
-                      {radar.vague.length} vague ({radar.vague.slice(0, 2).join(', ')})
-                    </span>
-                  )}
-                  {radar.risks.length > 0 && (
-                    <span className="inline-flex items-center gap-1 font-mono-code tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: 'var(--conf-bg)', color: 'var(--conf)' }}>
-                      <AlertTriangle className="size-3" aria-hidden="true" />
-                      {radar.risks.length} risky term{radar.risks.length === 1 ? '' : 's'}
-                    </span>
-                  )}
-                  {radar.conflicts.length > 0 && (
-                    <span className="font-mono-code tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: 'var(--conf-bg)', color: 'var(--conf)' }}>
-                      Conflict: {radar.conflicts[0]}
-                    </span>
-                  )}
-                  {radar.dates.length > 0 && (
-                    <span className="inline-flex items-center gap-1 font-mono-code tabular-nums rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                      <CalendarClock className="size-3" aria-hidden="true" />
-                      {radar.dates.length} festival/relative date{radar.dates.length === 1 ? '' : 's'}
-                    </span>
-                  )}
-                  {radar.piiCount > 0 && (
-                    <span className="inline-flex items-center gap-1 font-mono-code tabular-nums rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ backgroundColor: 'var(--ok-bg)', color: 'var(--ok)' }}>
-                      <ShieldCheck className="size-3" aria-hidden="true" />
-                      {radar.piiCount} PII to mask
+              </div>
+
+              <label htmlFor="client-request-input" className="sr-only">
+                Client project request
+              </label>
+              <textarea
+                ref={textareaRef}
+                id="client-request-input"
+                rows={6}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Paste any client request here (WhatsApp message, email, or call notes — English, Hindi, or Hinglish)…"
+                className="w-full resize-y rounded-xl border p-3.5 text-base leading-relaxed focus:outline-none"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: tooLong ? 'var(--conf)' : 'var(--line)',
+                  color: 'var(--ink)',
+                }}
+              />
+
+              {/* Quiet Mono Pre-Flight Radar Marginalia Strip (along 1px brass rule) */}
+              <div
+                aria-live="polite"
+                className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
+                style={{ borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)' }}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono-code font-medium" style={{ color: 'var(--accent)' }}>
+                    <Radar className="size-3.5 shrink-0" aria-hidden="true" />
+                    Pre-flight
+                  </span>
+                  {radar.total === 0 ? (
+                    <span style={{ color: 'var(--faint)' }}>Instant trap scan runs as you type.</span>
+                  ) : (
+                    <span className="font-mono-code tabular-nums" style={{ color: 'var(--muted)' }}>
+                      {radar.total} item{radar.total === 1 ? '' : 's'} detected locally
                     </span>
                   )}
                 </div>
+                <span className="font-mono-code text-[11px]" style={{ color: 'var(--faint)' }}>
+                  Ctrl+Enter to review
+                </span>
+              </div>
+
+              {/* Inline validation & upload feedback */}
+              {(error || tooShort || tooLong || uploadError || uploadStatus) && (
+                <div className="mt-2 text-xs" role="alert" aria-live="polite">
+                  {error && <span style={{ color: 'var(--conf)' }}>{error}</span>}
+                  {!error && tooShort && <span style={{ color: 'var(--vague)' }}>Add a little more detail: at least 20 characters ({trimmedLen} so far).</span>}
+                  {!error && tooLong && <span style={{ color: 'var(--conf)' }}>Request exceeds the 20,000-character limit.</span>}
+                  {!error && !tooShort && !tooLong && uploadError && <span style={{ color: 'var(--conf)' }}>{uploadError}</span>}
+                  {!error && !tooShort && !tooLong && !uploadError && uploadStatus && <span style={{ color: 'var(--ok)' }}>{uploadStatus}</span>}
+                </div>
               )}
-            </div>
-            <span className="font-mono-code text-[11px]" style={{ color: 'var(--faint)' }}>
-              Ctrl+Enter
-            </span>
-          </div>
 
-          {/* Inline validation & upload feedback */}
-          {(error || tooShort || tooLong || uploadError || uploadStatus) && (
-            <div className="mt-2 text-xs" role="alert" aria-live="polite">
-              {error && <span style={{ color: 'var(--conf)' }}>{error}</span>}
-              {!error && tooShort && <span style={{ color: 'var(--vague)' }}>Add a little more detail: at least 20 characters ({trimmedLen} so far).</span>}
-              {!error && tooLong && <span style={{ color: 'var(--conf)' }}>Request exceeds the 20,000-character limit.</span>}
-              {!error && !tooShort && !tooLong && uploadError && <span style={{ color: 'var(--conf)' }}>{uploadError}</span>}
-              {!error && !tooShort && !tooLong && !uploadError && uploadStatus && <span style={{ color: 'var(--ok)' }}>{uploadStatus}</span>}
-            </div>
-          )}
+              {/* Input Actions */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3.5" style={{ borderColor: 'var(--line)' }}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleVoiceToggle}
+                    className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
+                    style={{
+                      borderColor: listening ? 'var(--conf)' : 'var(--line)',
+                      backgroundColor: listening ? 'var(--conf-bg)' : 'var(--bg)',
+                      color: listening ? 'var(--conf)' : 'var(--ink)',
+                    }}
+                  >
+                    {listening ? <MicOff className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
+                    {listening ? 'Stop dictation' : 'Dictate'}
+                  </button>
 
-          {/* Input Actions: Voice, File/Slides Upload, Primary Review CTA */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleVoiceToggle}
-                className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
-                style={{
-                  borderColor: listening ? 'var(--conf)' : 'var(--line)',
-                  backgroundColor: listening ? 'var(--conf-bg)' : 'var(--bg)',
-                  color: listening ? 'var(--conf)' : 'var(--ink)',
-                }}
-              >
-                {listening ? <MicOff className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
-                {listening ? 'Stop dictation' : 'Dictate'}
-              </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".txt,.md,.csv,.json,.pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+                  >
+                    <Upload className="size-4" aria-hidden="true" />
+                    Attach file
+                  </button>
+                </div>
 
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".txt,.md,.csv,.json,.pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/webp,audio/*,video/mp4,video/webm"
-                className="hidden"
-                onChange={handleFileChange}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-              >
-                <Upload className="size-4" aria-hidden="true" />
-                Attach PDF, slides, image, audio or video
-              </button>
+                <button
+                  type="button"
+                  disabled={!canSubmit}
+                  onClick={onSubmit}
+                  className="btn-tactile btn-tactile-lift inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
+                >
+                  {isSubmitting ? 'Reviewing…' : 'Review request'}
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              disabled={!canSubmit}
-              onClick={onSubmit}
-              className="btn-tactile btn-tactile-lift inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
-              style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
-            >
-              {isSubmitting ? 'Reviewing…' : 'Review request'}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Built-in example requests */}
-          <div className="mt-4 border-t pt-3.5" style={{ borderColor: 'var(--line)' }}>
-            <span className="text-xs font-medium" style={{ color: 'var(--faint)' }}>
-              Try a sample request:
-            </span>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {/* 3 Sample Request Cards */}
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
               {SAMPLE_REQUESTS.map((ex) => (
                 <button
                   key={ex.id}
@@ -343,8 +339,8 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     setText(ex.text);
                     setDomain(ex.domain);
                   }}
-                  className="btn-tactile flex min-h-11 flex-col justify-between rounded-xl border p-3 text-left"
-                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+                  className="btn-tactile desk-card-hover flex min-h-11 flex-col justify-between rounded-xl border p-3 text-left"
+                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
                 >
                   <span className="text-xs font-semibold">{ex.label}</span>
                   <span className="mt-1 line-clamp-2 text-[11px] leading-snug" style={{ color: 'var(--faint)' }}>
@@ -354,38 +350,151 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               ))}
             </div>
           </div>
+
+          {/* Right 5 Columns: Genuine Dynamic Broadsheet Pre-Flight Specimen (driven 100% by live scanPreflight) */}
+          <aside
+            aria-label="Live pre-flight scan summary"
+            className="paper-card rounded-2xl border-t-2 p-5 lg:mt-6"
+            style={{ borderTopColor: 'var(--accent)' }}
+          >
+            <div className="flex items-baseline justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+              <h2 className="font-display text-xl font-normal">Pre-flight sheet</h2>
+              <span className="font-mono-code tabular-nums text-xs" style={{ color: radar.total > 0 ? 'var(--accent)' : 'var(--faint)' }}>
+                {radar.total > 0 ? `${radar.total} flagged` : 'Waiting for text'}
+              </span>
+            </div>
+
+            {trimmedLen < 8 ? (
+              <div className="py-6 text-sm" style={{ color: 'var(--muted)' }}>
+                <div className="flex items-center gap-2 font-medium" style={{ color: 'var(--ink)' }}>
+                  <FileSearch className="size-4" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                  Live client-side preview
+                </div>
+                <p className="mt-2 text-xs leading-relaxed">
+                  As you paste or type a client request, this sheet immediately highlights vague wording, commercial traps,
+                  conflicting numbers, Indian festival dates, and personal details to mask before any server call.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => focusComposer(CURTAIN_DEMO_TEXT, 'web_dev')}
+                  className="btn-tactile mt-4 inline-flex min-h-11 items-center rounded-lg border px-3.5 text-xs font-semibold"
+                  style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                >
+                  Load Hinglish bakery sample
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y text-sm" style={{ borderColor: 'var(--line)' }}>
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.vague.length ? 'var(--vague)' : 'var(--faint)' }}>
+                    <span>Vague wording</span>
+                    <span className="font-mono-code tabular-nums">{radar.vague.length}</span>
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {radar.vague.length
+                      ? radar.vague.slice(0, 6).map((w, i) => (
+                          <span key={w}>{i > 0 ? ' ' : ''}<span className="hl-unclear rounded-xs px-1">{w}</span></span>
+                        ))
+                      : 'No vague words matched locally.'}
+                  </p>
+                </div>
+
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.conflicts.length ? 'var(--conf)' : 'var(--faint)' }}>
+                    <span>Count conflicts</span>
+                    <span className="font-mono-code tabular-nums">{radar.conflicts.length}</span>
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {radar.conflicts.length
+                      ? radar.conflicts.map((c) => <span key={c} className="hl-conflict mr-1 rounded-xs px-1">{c}</span>)
+                      : 'No conflicting page/day counts found.'}
+                  </p>
+                </div>
+
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.risks.length ? 'var(--conf)' : 'var(--faint)' }}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertTriangle className="size-3.5" aria-hidden="true" />
+                      Terms Guard clauses
+                    </span>
+                    <span className="font-mono-code tabular-nums">{radar.risks.length}</span>
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {radar.risks.length
+                      ? radar.risks.slice(0, 3).map((r) => <span key={r} className="hl-conflict mr-1 rounded-xs px-1">{r}</span>)
+                      : 'No risky payment or revision clauses matched.'}
+                  </p>
+                </div>
+
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.dates.length ? 'var(--accent)' : 'var(--faint)' }}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarClock className="size-3.5" aria-hidden="true" />
+                      Festival &amp; relative dates
+                    </span>
+                    <span className="font-mono-code tabular-nums">{radar.dates.length}</span>
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {radar.dates.length
+                      ? radar.dates.join(', ')
+                      : 'No festival or relative deadline phrases found.'}
+                  </p>
+                </div>
+
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.piiCount ? 'var(--ok)' : 'var(--faint)' }}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="size-3.5" aria-hidden="true" />
+                      Personal details to mask
+                    </span>
+                    <span className="font-mono-code tabular-nums">{radar.piiCount}</span>
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {radar.piiCount
+                      ? 'Masked automatically before any AI call.'
+                      : 'No email, phone, PAN, or UPI ID detected.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <p className="mt-3 border-t pt-3 text-[11px] leading-relaxed" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
+              Client-side preview only. Click <strong>Review request</strong> to run full quote verification,
+              date suggestions, Terms Guard replies, and the 4-stage editable brief.
+            </p>
+          </aside>
         </section>
 
-        {/* USP #2: Interactive Draggable Brass Proof Curtain */}
-        <ProofCurtain onTryExample={handleLoadCurtainDemo} />
+        {/* Interactive Draggable Brass Proof Curtain */}
+        <ProofCurtain onTryExample={() => focusComposer(CURTAIN_DEMO_TEXT, 'web_dev')} />
       </div>
 
-      {/* Full-Bleed Scroll-Scrubbed 3D Walnut Drafting Desk Story */}
-      <ScrollDeskStory />
+      {/* Full-Bleed Pure-Timeline 5-Chapter 3D Walnut Drafting Desk Story */}
+      <ScrollDeskStory onFocusComposer={() => focusComposer()} />
 
-      {/* Full-Bleed Brass-Ruled Verification Metrics & Proof Band (CodeCrafters Editorial Signature) */}
+      {/* Full-Bleed Brass-Ruled Verification Metrics & Proof Band */}
       <section
         ref={proofBandRef}
         aria-labelledby="proof-band-heading"
-        className="mt-0 py-14"
+        className="py-14"
         style={{ backgroundColor: 'var(--band)' }}
       >
-        <div className="mx-auto max-w-5xl px-3 sm:px-6">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6">
           <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
             <div className="reveal-item" data-visible={proofVisible}>
-              <p className="font-mono-code text-xs uppercase" style={{ color: 'var(--accent)' }}>
+              <p className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                 Measured by code, not assumed
               </p>
-              <h2 id="proof-band-heading" className="font-display text-balance mt-1.5 text-3xl font-normal leading-tight sm:text-4xl">
+              <h2 id="proof-band-heading" className="font-display mt-1.5 text-3xl font-normal leading-tight sm:text-4xl">
                 Every confirmation is backed by an exact character span.
               </h2>
-              <p className="text-pretty mt-3 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-                Checked against our automated test suite and 20-case multi-domain evaluation harness covering English,
+              <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+                Verified against our automated test suite and 20-case multi-domain evaluation harness covering English,
                 Hindi, Hinglish, prompt injections, risky commercial terms, and Indian festival dates.
               </p>
             </div>
 
-            <div className="reveal-item" data-visible={proofVisible} style={{ transitionDelay: '90ms' }}>
+            <div className="reveal-item" data-visible={proofVisible} style={{ transitionDelay: '80ms' }}>
               <div
                 className="brass-rule-sweep h-px w-full"
                 data-visible={proofVisible}
@@ -395,8 +504,8 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                 <tbody>
                   {[
                     { num: '0%', good: true, title: 'Unsupported confirmations', sub: 'Code rejects any claim lacking a verbatim quote in the client’s text' },
-                    { num: '100%', good: true, title: 'Eval recall across 20 multi-domain cases', sub: 'Vague words, Terms Guard, Indian festivals, contradictions, PII & prompt injections' },
-                    { num: '19 / 19', good: false, title: 'Automated unit, API, PPTX & E2E tests', sub: 'Verified locally and on every production build with zero sourcemaps' },
+                    { num: '100%', good: true, title: 'Evaluation recall across 20 cases', sub: 'Vague words, Terms Guard, Indian festivals, contradictions, PII & prompt injections' },
+                    { num: '20 / 20', good: false, title: 'Automated unit, API, PPTX & E2E tests', sub: 'Verified locally and on every production build with zero sourcemaps' },
                     { num: '0 bytes', good: false, title: 'Client text stored on server', sub: 'History stays in your browser; shared links compress into the URL hash' },
                   ].map((row) => (
                     <tr key={row.title}>
@@ -427,11 +536,11 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         </div>
       </section>
 
-      <footer className="mx-auto mt-10 max-w-5xl border-t px-3 pt-6 text-xs sm:px-6" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
+      <footer className="mx-auto mt-10 max-w-6xl border-t px-3 pt-6 text-xs sm:px-6" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="size-3.5" aria-hidden="true" />
-            BriefReady · Studio Instrument Edition · Browser-only history · No account required.
+            BriefReady · Browser-only history · No account required.
           </span>
           <span>Don&apos;t assume. Understand before you build.</span>
         </div>

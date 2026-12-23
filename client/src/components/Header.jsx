@@ -16,35 +16,54 @@ export function Header({
   const isLive = health?.mode === 'live';
   const progressBarRef = useRef(null);
 
-  // Compositor-only scroll-progress brass hairline (mutates transform directly via ref; zero React re-renders)
+  // Use native CSS animation-timeline: scroll() when available; otherwise fall back
+  // to a ResizeObserver-cached maxScroll value (zero layout reads inside scroll events).
   useEffect(() => {
     const bar = progressBarRef.current;
     if (!bar) return undefined;
+    const supportsNative = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
+    if (supportsNative) return undefined;
+
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     let raf = 0;
-    const update = () => {
-      raf = 0;
-      const doc = document.documentElement;
-      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+
+    const recalcBounds = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     };
+
+    const update = () => {
+      raf = 0;
+      const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
-    update();
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(recalcBounds) : null;
+    ro?.observe(document.documentElement);
+    recalcBounds();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', recalcBounds, { passive: true });
+
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', recalcBounds);
     };
   }, []);
 
   return (
     <header
       className="no-print sticky top-0 z-30"
-      style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 94%, transparent)', backdropFilter: 'blur(10px)' }}
+      style={{
+        backgroundColor: 'var(--bg)',
+        paddingTop: 'env(safe-area-inset-top)',
+      }}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
@@ -72,7 +91,7 @@ export function Header({
 
           {!user && (
             <span
-              className="font-mono-code hidden rounded-full border px-2 py-0.5 text-[10px] uppercase lg:inline-flex"
+              className="font-mono-code hidden rounded-full border px-2 py-0.5 text-[10px] lg:inline-flex"
               style={{ borderColor: 'var(--line)', color: 'var(--faint)', backgroundColor: 'var(--paper)' }}
             >
               Guest
@@ -149,13 +168,13 @@ export function Header({
         </div>
       </div>
 
-      {/* Signature walnut-and-brass architectural ribbon */}
+      {/* Signature flat walnut-and-brass architectural ribbon */}
       <div className="walnut-ribbon relative overflow-hidden">
         <div
           ref={progressBarRef}
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[2px] origin-left"
-          style={{ backgroundColor: '#f3e2bd', transform: 'scaleX(0)' }}
+          className="scroll-progress-bar absolute inset-x-0 bottom-0 h-[2px]"
+          style={{ backgroundColor: '#f3e2bd' }}
         />
       </div>
     </header>

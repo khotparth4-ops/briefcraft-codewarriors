@@ -80,6 +80,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 ::selection {
   background: rgb(229 184 105 / 0.42);
   color: inherit;
@@ -94,25 +102,35 @@ body {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Signature walnut-and-brass architectural ribbon beneath the sticky header */
+/* Signature walnut-and-brass architectural ribbon (flat archival walnut, zero gradient slop) */
 .walnut-ribbon {
-  height: 12px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgb(255 235 200 / 0.03) 0px,
-      rgb(255 235 200 / 0.03) 2px,
-      transparent 2px,
-      transparent 14px
-    ),
-    linear-gradient(180deg, #4b311e 0%, #311f12 58%, #22140b 100%);
+  height: 11px;
+  background-color: var(--walnut);
   border-bottom: 1.5px solid var(--accent-hi);
-  transition: transform 240ms var(--ease-out);
+  transition: transform 220ms var(--ease-out);
   transform-origin: top;
 }
 
 html[data-view="workspace"] .walnut-ribbon {
   transform: scaleY(0.45);
+}
+
+/* Native CSS scroll-progress bar driven by compositor scroll timeline when supported */
+@keyframes br-scroll-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.scroll-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress-bar {
+    animation: br-scroll-x linear both;
+    animation-timeline: scroll(root);
+  }
 }
 
 /* Archival paper elevation */
@@ -122,7 +140,7 @@ html[data-view="workspace"] .walnut-ribbon {
   box-shadow: var(--shadow);
 }
 
-/* Emil Kowalski tactile button press detent */
+/* Tactile button press detent (Emil Kowalski press feedback, compositor-only) */
 .btn-tactile {
   transition: transform 150ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
 }
@@ -138,13 +156,16 @@ html[data-view="workspace"] .walnut-ribbon {
   .btn-tactile-lift:active:not(:disabled) {
     transform: scale(0.97);
   }
+  .desk-card-hover:hover {
+    border-color: var(--accent);
+  }
 }
 
 /* Scroll-triggered editorial reveals (compositor-only: transform & opacity) */
 .reveal-item {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  transition: opacity 520ms var(--ease-instrument), transform 520ms var(--ease-instrument);
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 480ms var(--ease-instrument), transform 480ms var(--ease-instrument);
 }
 
 .reveal-item[data-visible="true"] {
@@ -155,7 +176,7 @@ html[data-view="workspace"] .walnut-ribbon {
 .brass-rule-sweep {
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 680ms var(--ease-instrument);
+  transition: transform 640ms var(--ease-instrument);
 }
 
 .brass-rule-sweep[data-visible="true"] {
@@ -192,12 +213,11 @@ html[data-view="workspace"] .walnut-ribbon {
   text-underline-offset: 3px;
 }
 
-/* Forensic Proof-Brackets on active highlighted quote (from Judge synthesis of Concept A) */
+/* Forensic Proof-Brackets on active highlighted quote (pure CSS, zero layout thrash across panes) */
 .hl-active {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 3px;
-  position: relative;
 }
 
 .hl-active::before {
@@ -219,7 +239,7 @@ html[data-view="workspace"] .walnut-ribbon {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   border-radius: 999px;
   background-color: var(--band);
   border: 1px solid var(--line);
@@ -228,8 +248,8 @@ html[data-view="workspace"] .walnut-ribbon {
 .theme-pill button {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   border: 0;
   background: transparent;
@@ -250,8 +270,8 @@ html[data-view="workspace"] .walnut-ribbon {
 
 @media (max-width: 639px) {
   .theme-pill button {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
   }
   .theme-pill button[aria-pressed="true"] {
     display: none;
@@ -263,19 +283,30 @@ html[data-view="workspace"] .walnut-ribbon {
   outline-offset: 2px;
 }
 
+/* Reduced motion: disable movement & transform animations while preserving gentle 150ms opacity fades */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .reveal-item,
-  .brass-rule-sweep {
-    opacity: 1 !important;
+  .scroll-progress-bar {
+    animation: none !important;
+  }
+  .reveal-item {
     transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+  .brass-rule-sweep {
+    transform: scaleX(1) !important;
     transition: none !important;
   }
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  .btn-tactile,
+  .walnut-ribbon {
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease !important;
+  }
+  .btn-tactile:active:not(:disabled),
+  .btn-tactile-lift:hover:not(:disabled),
+  .theme-pill button:active {
+    transform: none !important;
   }
 }
 
