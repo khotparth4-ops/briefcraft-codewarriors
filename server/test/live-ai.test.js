@@ -64,6 +64,14 @@ test('a stalled model is overtaken by the next one', async () => {
   assert.deepEqual(ai.seen, ['a', 'b']);
 });
 
+test('the fast model is tried again after the first backup', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let n = 0;
+  const ai = client((m) => { n += 1; return n < 3 ? Promise.reject(new Error('503')) : Promise.resolve({ text: '{}' }); });
+  await createGeminiProvider({ client: ai, model: 'a', fallbackModels: ['b', 'c'], hedgeMs: 5000 }).generateJson({ systemPrompt: '', userPrompt: '' });
+  assert.deepEqual(ai.seen, ['a', 'b', 'a']);
+});
+
 test('a slow but healthy model can still win', async () => {
   const ai = client((m, s) => (m === 'a' ? new Promise((ok) => { setTimeout(() => ok({ text: '{}' }), 80); }) : hang(s)));
   const res = await createGeminiProvider({ client: ai, model: 'a', fallbackModels: ['b'], hedgeMs: 30 }).generateJson({ systemPrompt: '', userPrompt: '' });

@@ -1,0 +1,292 @@
+{
+  "id": "photographer",
+  "name": "Photographer and videographer",
+  "aliases": [
+    "photographer",
+    "photography",
+    "photoshoot",
+    "photo shoot",
+    "videographer",
+    "videography",
+    "pre-wedding",
+    "drone shot",
+    "फोटोग्राफर",
+    "फोटोग्राफी",
+    "वीडियोग्राफर",
+    "फोटोशूट",
+    "baby shoot",
+    "newborn shoot",
+    "maternity shoot",
+    "product shoot",
+    "pre wedding shoot",
+    "birthday shoot"
+  ],
+  "weak_aliases": [
+    "album",
+    "candid",
+    "शूट",
+    "shoot"
+  ],
+  "units_and_terms": [
+    "hours",
+    "days",
+    "edited photos",
+    "raw",
+    "album pages",
+    "sheets",
+    "highlight",
+    "teaser",
+    "drone",
+    "4k"
+  ],
+  "local_units": [
+    {
+      "id": "hours",
+      "name": "hours",
+      "aliases": [
+        "hours",
+        "hour",
+        "hrs",
+        "hr",
+        "ghante",
+        "ghanta",
+        "घंटे"
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "days",
+      "name": "days",
+      "aliases": [
+        "days",
+        "day",
+        "din",
+        "दिन"
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "photos",
+      "name": "edited photos",
+      "aliases": [
+        "photos",
+        "pics",
+        "pictures",
+        "edited photos"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "pages",
+      "name": "album pages",
+      "aliases": [
+        "album pages",
+        "pages",
+        "sheets"
+      ],
+      "kind": "count"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "coverage",
+      "label": "Hours or days of coverage",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\b\\d+\\s*(?:hours?|hrs?|days?|din|ghante)\\b|\\bfull day\\b|\\bhalf day\\b",
+      "question": {
+        "en": "How many hours or days of coverage?",
+        "hinglish": "Kitne ghante ya din ka shoot?",
+        "options": [
+          "Half day",
+          "Full day",
+          "Days (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "deliverables",
+      "label": "Number of edited photos",
+      "weight": 3,
+      "blocks": "price",
+      "when": "^(?![\\s\\S]*\\bvideograph\\w*(?![\\s\\S]*\\b(?:photos?|pics?|pictures?|photographer|photography|photoshoot|candid|album)\\b))",
+      "detect": "\\b\\d+\\s*(?:edited\\s+)?(?:photos?|pics?|pictures)\\b|\\ball\\s+(?:edited\\s+)?photos\\b",
+      "question": {
+        "en": "How many edited photos do you need?",
+        "hinglish": "Kitni edited photos chahiye?",
+        "options": [
+          "Photos only",
+          "Photos + video",
+          "Photos + video + album"
+        ]
+      }
+    },
+    {
+      "id": "crew",
+      "label": "Number of photographers",
+      "weight": 2,
+      "blocks": "price",
+      "when": "\\b(?:shaadi|shadi|wedding|engagement|sangeet|reception|ceremony|function|event|party|anniversary|team|cameras?|photographers?|videographers?)\\b",
+      "detect": "\\b\\d+\\s*(?:photographers?|cameras?|camera ?men)\\b|\\bteam\\b",
+      "question": {
+        "en": "How many photographers or cameras?",
+        "hinglish": "Kitne photographer chahiye?",
+        "options": [
+          "1",
+          "2",
+          "More"
+        ]
+      }
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery time",
+      "weight": 2,
+      "blocks": "date",
+      "detect": "\\bwithin\\b|\\b\\d+\\s*(?:days?|weeks?)\\b|\\bby\\b",
+      "question": {
+        "en": "By when do you need the edited files?",
+        "hinglish": "Edited files kab tak chahiye?",
+        "options": [
+          "2 weeks",
+          "1 month",
+          "Other"
+        ]
+      }
+    },
+    {
+      "id": "raw",
+      "label": "Raw files and usage",
+      "weight": 1,
+      "blocks": "risk",
+      "when": "^(?![\\s\\S]*\\bproduct\\s+(?:photo|shoot)\\w*\\b(?![\\s\\S]*\\braw\\b))",
+      "detect": "\\braw\\b|\\ball photos\\b|\\bunedited\\b|\\busage\\b",
+      "question": {
+        "en": "Do you need the raw files too?",
+        "hinglish": "Raw files bhi chahiye?",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    },
+    {
+      "id": "location",
+      "label": "Venue of the shoot",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bvenue\\b|\\bhall\\b|\\blawn\\b|\\bhotel\\b|\\bresort\\b|\\bbanquet\\b|\\bstudio\\b|\\bghar\\b|\\bat home\\b|\\blocation\\b|\\bmandir\\b|\\bgurudwara\\b|\\bfarm ?house\\b|\\bclub\\b",
+      "question": {
+        "en": "Where is the shoot (venue or address)?",
+        "hinglish": "Shoot kahan hai, venue kaunsa?",
+        "options": []
+      }
+    },
+    {
+      "id": "shoot_date",
+      "label": "Shoot date",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "\\b\\d{1,2}\\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*\\s+\\d{1,2}\\b|\\b\\d{1,2}(?:st|nd|rd|th)\\b|\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b|\\b\\d{1,2}-\\d{1,2}-\\d{2,4}\\b|\\b(?:tareekh|tarikh|date)\\b|\\b(?:kal|parso|tomorrow|today|aaj)\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\b(?:diwali|holi|navratri|dussehra|eid|christmas|rakhi|raksha bandhan|karwa chauth|ganesh chaturthi|new year)\\b",
+      "question": {
+        "en": "What is the shoot date?",
+        "hinglish": "Shoot kis tareekh ko hai?",
+        "options": []
+      }
+    },
+    {
+      "id": "video",
+      "label": "Video",
+      "weight": 2,
+      "blocks": "price",
+      "when": "\\b(?:shaadi|shadi|wedding|engagement|sangeet|reception|ceremony|function|event|party|videos?|videograph\\w*|highlights?|teaser|films?|reels?|cinematic)\\b",
+      "detect": "\\bvideos?\\b|\\bhighlights?\\b|\\bteaser\\b|\\bfilm\\b|\\breels?\\b|\\bvideography\\b|\\bcinematic\\b",
+      "settled": "^(?!.*\\b\\d+\\s*[-–]\\s*\\d+\\b)",
+      "question": {
+        "en": "Do you need a video too?",
+        "hinglish": "Video bhi chahiye?",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    },
+    {
+      "id": "album",
+      "label": "Album",
+      "weight": 2,
+      "blocks": "price",
+      "when": "\\b(?:shaadi|shadi|wedding|engagement|sangeet|reception|ceremony|function|albums?|photo ?books?|sheets?)\\b",
+      "detect": "\\balbums?\\b|\\bphoto ?book\\b|\\bsheets?\\b",
+      "question": {
+        "en": "Do you need a printed album?",
+        "hinglish": "Album chahiye?",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "all_raw",
+      "pattern": "all (?:raw|photos)|saari photos|raw (?:files|footage) (?:also|bhi)",
+      "label": "All raw files",
+      "why": "Raw files take extra storage and transfer time and are often priced separately.",
+      "reply": "Edited photos are included. Raw files are available for [amount] on a drive."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Wedding season",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        4,
+        5
+      ],
+      "note": "Most bookings cluster in these months; confirm the date early and expect rush pricing."
+    },
+    {
+      "name": "Pre-wedding shoots",
+      "months": [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "note": "Pre-wedding slots in good light fill up early."
+    }
+  ],
+  "example_vague_requests": [
+    "Shaadi ki photography, achhi quality, candid style.",
+    "Need a photographer for a small event."
+  ],
+  "deliverable_checklist": [
+    "Coverage hours or days",
+    "Edited photo count",
+    "Videos and lengths",
+    "Album pages",
+    "Delivery time",
+    "Raw files"
+  ],
+  "will_not_do": [
+    "Unlimited edits",
+    "Re-shoot for weather or venue delays"
+  ],
+  "order_slip": [
+    "Event",
+    "Dates and hours",
+    "Crew",
+    "Edited photos",
+    "Videos",
+    "Album",
+    "Delivery time",
+    "Price",
+    "Advance paid"
+  ]
+}

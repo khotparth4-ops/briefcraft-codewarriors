@@ -1,0 +1,259 @@
+{
+  "id": "garage",
+  "name": "Garage and vehicle repair",
+  "aliases": [
+    "garage",
+    "car service",
+    "bike service",
+    "bike repair",
+    "car repair",
+    "mechanic",
+    "denting",
+    "brake pads",
+    "puncture",
+    "मैकेनिक",
+    "गैराज",
+    "पंक्चर"
+  ],
+  "weak_aliases": [
+    "swift",
+    "activa",
+    "splendor",
+    "bike",
+    "scooty",
+    "scooter",
+    "gaadi",
+    "gaddi",
+    "gadi",
+    "गाड़ी",
+    "tyre",
+    "clutch",
+    "servicing",
+    "bullet",
+    "pulsar",
+    "alto",
+    "i10",
+    "i20",
+    "creta",
+    "nexon",
+    "innova",
+    "baleno",
+    "dzire",
+    "scorpio"
+  ],
+  "units_and_terms": [
+    "km",
+    "service",
+    "oil change",
+    "brake pads",
+    "chain",
+    "alignment",
+    "balancing",
+    "genuine parts",
+    "local parts",
+    "theek",
+    "repair",
+    "kharab",
+    "awaaz",
+    "noise",
+    "start nahi",
+    "sprocket",
+    "badalna",
+    "replace",
+    "replacing"
+  ],
+  "local_units": [
+    {
+      "id": "km",
+      "name": "kilometres",
+      "aliases": [
+        "km",
+        "kms",
+        "kilometre",
+        "kilometres",
+        "kilometer"
+      ],
+      "kind": "distance"
+    },
+    {
+      "id": "pieces",
+      "name": "pieces",
+      "aliases": [
+        "pieces",
+        "piece",
+        "pcs",
+        "pc",
+        "nos"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "hours",
+      "name": "hours",
+      "aliases": [
+        "hours",
+        "hour",
+        "hrs",
+        "hr",
+        "ghante",
+        "ghanta",
+        "घंटे"
+      ],
+      "kind": "time"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "vehicle",
+      "label": "Vehicle model and year",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\b(?:swift|alto|i10|i20|city|creta|nexon|activa|splendor|pulsar|bullet|innova|wagon ?r|baleno)\\b|\\b20\\d\\d model\\b",
+      "question": {
+        "en": "Which vehicle model and year?",
+        "hinglish": "Kaunsi gaadi hai, kaunsa model?",
+        "options": [
+          "Model and year (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "problem",
+      "label": "The problem or service",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\bservice\\b|\\bnoise\\b|\\bawaaz\\b|\\bbrake|\\bclutch\\b|\\bac check\\b|\\bstart nahi\\b|\\bdent|\\bchain\\b",
+      "question": {
+        "en": "What is the problem, or which service?",
+        "hinglish": "Problem kya hai, ya kaunsi service?",
+        "options": [
+          "General service",
+          "A problem (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "parts",
+      "label": "Genuine or local parts",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bgenuine\\b|\\blocal parts?\\b|\\boriginal\\b|\\bcompany ka\\b",
+      "question": {
+        "en": "Genuine (company) parts or local parts?",
+        "hinglish": "Company ke parts ya local?",
+        "options": [
+          "Genuine",
+          "Local"
+        ]
+      }
+    },
+    {
+      "id": "pickup",
+      "label": "Pickup and drop",
+      "weight": 1,
+      "blocks": "other",
+      "detect": "\\bpick ?up\\b|\\bdrop\\b|\\bghar se\\b|\\bcollect\\b|\\bchhod(?:\\s+(?:dunga|dungi|denge|jaunga|jaungi|ke))?\\b|\\bdrop kar",
+      "question": {
+        "en": "Should we pick up the vehicle, or will you drop it?",
+        "hinglish": "Gaadi hum le jayein ya aap chhodenge?",
+        "options": [
+          "Pick up",
+          "I will drop it"
+        ]
+      }
+    },
+    {
+      "id": "estimate",
+      "label": "Approval before extra work",
+      "weight": 3,
+      "blocks": "risk",
+      "detect": "\\bestimate\\b|\\bquote\\b|\\bcall (?:me )?before\\b|\\bpooch(?:h)?\\s*ke\\b",
+      "question": {
+        "en": "Should I call you before doing any work beyond the estimate?",
+        "hinglish": "Estimate se zyada kaam ho to pehle call karun?",
+        "options": [
+          "Yes, call first",
+          "Up to [amount] is fine"
+        ]
+      }
+    },
+    {
+      "id": "budget",
+      "label": "Budget limit for the repair",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\bbudget\\b|\\bcharges?\\b|\\blabou?r\\b|\\bkitna (?:lagega|kharcha|hoga)\\b|\\bbill\\b|₹|\\brs\\.?\\s*\\d",
+      "question": {
+        "en": "Is there a budget limit for this repair?",
+        "hinglish": "Repair ka budget kitna tak rakhna hai?",
+        "options": []
+      }
+    },
+    {
+      "id": "ready_date",
+      "label": "When the vehicle is needed back",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "\\b(?:by|till|within)\\s+(?:\\d|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tonight|evening|morning|next|this|weekend|end)\\b|\\b(?:kal|aaj|parso|tomorrow|today|shaam|evening|morning|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\b\\d+\\s*(?:din|days?|ghante|hours?|baje|pm|am)\\b|\\b\\d{1,2}\\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*",
+      "question": {
+        "en": "By when do you need the vehicle back?",
+        "hinglish": "Gaadi kab tak wapas chahiye?",
+        "options": []
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "open_repair",
+      "pattern": "jo bhi kharab|whatever is needed|sab theek kar do|fix everything",
+      "label": "Open-ended repair",
+      "why": "An open approval leads to a bill the customer did not expect.",
+      "reply": "I will check and send an estimate first. Work beyond it only after your OK."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Monsoon",
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "note": "Brake, wiper and electrical jobs pile up in the monsoon."
+    },
+    {
+      "name": "Diwali",
+      "festivals": [
+        "diwali"
+      ],
+      "daysBefore": 21,
+      "note": "Orders pile up in the three weeks before Diwali (Dhanteras falls two days before it)."
+    }
+  ],
+  "example_vague_requests": [
+    "Gaadi ki service karni hai, kuch awaaz bhi aa rahi hai.",
+    "Bike theek kar do jaldi."
+  ],
+  "deliverable_checklist": [
+    "Vehicle and year",
+    "Problem or service",
+    "Parts type",
+    "Estimate approved",
+    "Pickup or drop",
+    "Ready-by time"
+  ],
+  "will_not_do": [
+    "Extra work without approval",
+    "Warranty on local parts unless stated"
+  ],
+  "order_slip": [
+    "Vehicle",
+    "Registration",
+    "Problem / service",
+    "Parts",
+    "Estimate",
+    "Approval limit",
+    "Ready-by time",
+    "Pickup / drop"
+  ]
+}

@@ -4,6 +4,8 @@
  * surfacing vague wording, commercial risk clauses, festival dates, PII, and count conflicts.
  */
 
+import { findBudgetConflict } from '../../../server/src/analysis/budget.js';
+
 const VAGUE_RE = /\b(?:modern|sleek|trendy|fresh|professional|premium|nice|bas\s+simple|simple|clean|minimal|user[- ]friendly|quickly|quick|asap|soon|urgent(?:ly)?|fast|jaldi|turant|fatafat|achh?a\s+sa|acch?a\s+sa|thoda|badhiya|reasonable|affordable|cheap|etc\.?|like\s+(?:apple|nike|airbnb|uber|zomato|swiggy|stripe|netflix))\b|जल्दी|अच्छा सा/giu;
 
 const RISK_RE = /\b(?:unlimited\s+(?:revisions?|changes?|edits?)|revise\s+until\s+(?:happy|satisfied|perfect)|pay(?:ment)?\s+(?:only\s+)?after\s+(?:launch|delivery|completion)|full\s+payment\s+(?:at\s+the\s+end|on\s+delivery|after\s+delivery)|baad\s+mein\s+payment|payment\s+delivery\s+pe|for\s+exposure|great\s+for\s+(?:your\s+)?portfolio|no\s+budget|unpaid\s+trial|rate\s+baad\s+mein|price\s+later|same[- ]day\s+delivery|need\s+it\s+(?:tonight|by\s+tomorrow))\b/gi;
@@ -69,6 +71,12 @@ export function scanPreflight(text) {
         for (const h of [hits[0], diff]) marks.push({ start: h.index, end: h.index + h.text.length, kind: 'conflict' });
       }
     }
+  }
+
+  const budget = findBudgetConflict(input);
+  if (budget) {
+    conflicts.push(`${budget.a.quote} vs ${budget.b.quote}`);
+    for (const x of [budget.a, budget.b]) marks.push({ ...x.spans[0], kind: 'conflict' });
   }
 
   return {

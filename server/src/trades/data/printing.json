@@ -1,0 +1,288 @@
+{
+  "id": "printing",
+  "name": "Flex, banner and printing",
+  "aliases": [
+    "flex",
+    "banner",
+    "hoarding",
+    "standee",
+    "visiting card",
+    "visiting cards",
+    "business card",
+    "wedding card",
+    "wedding cards",
+    "pamphlet",
+    "flyer",
+    "brochure",
+    "printing",
+    "lamination",
+    "फ्लेक्स",
+    "छपाई",
+    "chhapai",
+    "chapai",
+    "पैम्फलेट",
+    "विज़िटिंग कार्ड",
+    "होर्डिंग",
+    "प्रिंटिंग",
+    "बैनर",
+    "shaadi ke cards",
+    "shaadi card",
+    "shaadi cards",
+    "shadi card",
+    "invitation card",
+    "invitation cards",
+    "kankotri"
+  ],
+  "weak_aliases": [
+    "sticker",
+    "vinyl",
+    "flax"
+  ],
+  "units_and_terms": [
+    "ft",
+    "feet",
+    "sq ft",
+    "gsm",
+    "matte",
+    "glossy",
+    "lamination",
+    "vinyl",
+    "eco solvent",
+    "star flex",
+    "one side",
+    "both sides",
+    "proof"
+  ],
+  "local_units": [
+    {
+      "id": "ft",
+      "name": "feet",
+      "aliases": [
+        "feet",
+        "foot",
+        "ft",
+        "fit",
+        "फीट"
+      ],
+      "kind": "length"
+    },
+    {
+      "id": "sqft",
+      "name": "square feet",
+      "aliases": [
+        "sq ft",
+        "sq. ft",
+        "sqft",
+        "square feet",
+        "sq feet"
+      ],
+      "kind": "area"
+    },
+    {
+      "id": "inch",
+      "name": "inches",
+      "aliases": [
+        "inch",
+        "inches",
+        "इंच"
+      ],
+      "kind": "length"
+    },
+    {
+      "id": "gsm",
+      "name": "GSM (paper weight)",
+      "aliases": [
+        "gsm"
+      ],
+      "kind": "paper"
+    },
+    {
+      "id": "copies",
+      "name": "copies",
+      "aliases": [
+        "copies",
+        "copy",
+        "prints",
+        "pcs",
+        "nos"
+      ],
+      "kind": "count"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "size",
+      "label": "Size",
+      "weight": 3,
+      "blocks": "price",
+      "when": "^(?![\\s\\S]*\\b(?:visiting|business)\\s+cards?\\b(?![\\s\\S]*\\b(?:flex|banner|standee|pamphlet|flyer|poster|hoarding)\\b))",
+      "detect": "\\d+\\s*(?:x|×|by)\\s*\\d+|\\bA[3-6]\\b|\\bsize\\b",
+      "question": {
+        "en": "What size do you need?",
+        "hinglish": "Size kitna chahiye?",
+        "options": [
+          "3x5 ft",
+          "4x6 ft",
+          "Other (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "quantity",
+      "label": "Quantity",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\b\\d+\\s+(?:[\\p{L}]+\\s+)?(?:pcs|pieces?|nos|copies|cards?|banners?|standees?|pamphlets?|flyers?|brochures?|stickers?|posters?|flex|hoardings?|boards?)\\b|\\b(?:ek|do|teen|char|paanch)\\s+(?:piece|banner|flex|standee)s?\\b|\\b(?:cards?|pamphlets?|flyers?|stickers?)\\s+(?:chahiye\\s+)?\\d+\\b",
+      "question": {
+        "en": "How many pieces?",
+        "hinglish": "Kitne piece chahiye?",
+        "options": [
+          "1",
+          "2-5",
+          "More (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "material",
+      "label": "Material and finish",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\b(?:matte|glossy|vinyl|star flex|eco solvent|gsm|lamination|laminated|sunboard)\\b|\\bart (?:paper|card)\\b|\\bmaplitho\\b|\\bbond paper\\b|\\bpaper\\b|\\bacrylic\\b|\\bcanvas\\b|\\bbacklit\\b|\\bnon[- ]?tearable\\b",
+      "question": {
+        "en": "Which material do you want?",
+        "hinglish": "Kaunsa material chahiye?",
+        "options": [
+          "Normal flex",
+          "Star flex",
+          "Vinyl with lamination"
+        ]
+      }
+    },
+    {
+      "id": "design",
+      "label": "Who makes the design",
+      "weight": 2,
+      "blocks": "date",
+      "detect": "\\bdesign (?:ready|bhej|send|attached)|\\bour design\\b|\\byour design\\b|\\bdesign (?:aap|hum)\\w*|\\bdesign (?:no|number|#)\\.?\\s*\\d+|\\bsample (?:wala|jaisa)\\b|\\bsame design\\b",
+      "question": {
+        "en": "Is the design ready, or should I make it?",
+        "hinglish": "Design ready hai ya main banaun?",
+        "options": [
+          "Design is ready",
+          "Please make it"
+        ]
+      }
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery date",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "\\b(?:by|till|tak|before|pehle)\\b|\\b(?:aaj|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\bkal\\b(?!\\s+(?:bhej|send|dunga|dungi|denge))",
+      "question": {
+        "en": "By what date do you need it?",
+        "hinglish": "Kis date tak chahiye?",
+        "options": [
+          "Pickup",
+          "Delivery (address)"
+        ]
+      }
+    },
+    {
+      "id": "install",
+      "label": "Installation or print only",
+      "weight": 1,
+      "blocks": "other",
+      "detect": "\\binstall|\\bfitting\\b|\\blaga(?:na|ni|o| do| dena| dijiye)\\b|\\bframe\\b|\\bpasting\\b|\\bchipka|\\bsirf print\\b|\\bonly print|\\blagwa(?:na|ni|o| do| dena| dijiye)?\\b",
+      "question": {
+        "en": "Do you need it installed, or only printed?",
+        "hinglish": "Lagana bhi hai ya sirf print chahiye?",
+        "options": [
+          "Only print",
+          "Print and install"
+        ]
+      },
+      "when": "\\bflex\\b|\\bbanners?\\b|\\bhoardings?\\b|\\bboards?\\b|\\bsign\\w*|\\bvinyl\\b|\\bstickers?\\b|\\bwallpaper\\b|\\bbacklit\\b|फ्लेक्स|बैनर|होर्डिंग"
+    },
+    {
+      "id": "handover",
+      "label": "Pickup or delivery",
+      "weight": 1,
+      "blocks": "other",
+      "detect": "\\bpick ?up\\b|\\bdeliver|\\bcourier\\b|\\bbhej (?:do|dena|dijiye)\\b|\\ble jayenge\\b|\\bcollect\\b",
+      "question": {
+        "en": "Will you pick it up, or should I deliver it?",
+        "hinglish": "Pickup karenge ya delivery chahiye?",
+        "options": [
+          "Pickup",
+          "Delivery"
+        ]
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "no_proof",
+      "pattern": "seedha print|direct print|no proof|proof (?:ki )?zarurat nahi|without (?:a )?proof|proof dekhne ka time nahi",
+      "label": "Printing without a proof",
+      "why": "A spelling or colour mistake found after printing is usually paid for twice.",
+      "reply": "I will send a quick proof on WhatsApp first. Please reply OK and I will print."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Diwali",
+      "festivals": [
+        "diwali"
+      ],
+      "daysBefore": 21,
+      "note": "Orders pile up in the three weeks before Diwali (Dhanteras falls two days before it)."
+    },
+    {
+      "name": "Festival banners",
+      "festivals": [
+        "ganesh_chaturthi",
+        "dussehra"
+      ],
+      "daysBefore": 14,
+      "note": "Banner orders spike before major festivals."
+    },
+    {
+      "name": "Wedding season",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        4,
+        5
+      ],
+      "note": "Most bookings cluster in these months; confirm the date early and expect rush pricing."
+    }
+  ],
+  "example_vague_requests": [
+    "Ek achha sa banner chahiye shop opening ke liye, jaldi.",
+    "Need some visiting cards, good quality."
+  ],
+  "deliverable_checklist": [
+    "Size and quantity agreed",
+    "Material and finish agreed",
+    "Proof approved in writing",
+    "Pickup or delivery arranged"
+  ],
+  "will_not_do": [
+    "Reprint for errors in an approved proof",
+    "Install at the site unless agreed"
+  ],
+  "order_slip": [
+    "Size",
+    "Quantity",
+    "Material and finish",
+    "Design source",
+    "Proof approved",
+    "Delivery date",
+    "Pickup or delivery",
+    "Advance paid"
+  ]
+}

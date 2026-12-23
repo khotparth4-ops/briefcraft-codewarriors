@@ -35,6 +35,22 @@ async function decompressBytes(u8, prefix) {
   return new Uint8Array(buf);
 }
 
+/** Any small JSON value as text that fits in a link. */
+export async function packLink(data) {
+  const { prefix, bytes } = await compressBytes(new TextEncoder().encode(JSON.stringify(data)));
+  return `${prefix}.${toBase64Url(bytes)}`;
+}
+
+export async function unpackLink(hash) {
+  const m = /^#?(b[01])\.([\w-]{1,200000})$/.exec(String(hash || '').trim());
+  if (!m) throw new Error('This link is damaged or incomplete. Ask the sender to copy the full link again.');
+  try {
+    return JSON.parse(new TextDecoder().decode(await decompressBytes(fromBase64Url(m[2]), m[1])));
+  } catch {
+    throw new Error('This link is damaged or incomplete. Ask the sender to copy the full link again.');
+  }
+}
+
 export async function encodeBriefLink(brief, readiness, origin = window.location.origin) {
   const payload = {
     v: 1,
@@ -52,9 +68,7 @@ export async function encodeBriefLink(brief, readiness, origin = window.location
     assumptions: (brief?.assumptions || []).map((a) => (typeof a === 'string' ? a : a.text)).filter(Boolean),
   };
 
-  const encoded = new TextEncoder().encode(JSON.stringify(payload));
-  const { prefix, bytes } = await compressBytes(encoded);
-  return `${origin}/brief/#${prefix}.${toBase64Url(bytes)}`;
+  return `${origin}/brief/#${await packLink(payload)}`;
 }
 
 /** Anyone can edit a link, so every field is checked before it is shown. */

@@ -1,0 +1,268 @@
+{
+  "id": "bakery",
+  "name": "Bakery and cakes",
+  "aliases": [
+    "cake",
+    "cakes",
+    "bakery",
+    "baker",
+    "cupcake",
+    "cupcakes",
+    "eggless",
+    "fondant",
+    "केक",
+    "बेकरी",
+    "कपकेक"
+  ],
+  "weak_aliases": [
+    "cookies",
+    "brownies",
+    "pastry",
+    "pastries"
+  ],
+  "units_and_terms": [
+    "kg",
+    "half kg",
+    "pound",
+    "tier",
+    "eggless",
+    "fondant",
+    "cream",
+    "dozen",
+    "darjan",
+    "pieces"
+  ],
+  "local_units": [
+    {
+      "id": "kg",
+      "name": "kilograms",
+      "aliases": [
+        "kg",
+        "kgs",
+        "kilo",
+        "kilos",
+        "किलो"
+      ],
+      "kind": "weight"
+    },
+    {
+      "id": "half_kg",
+      "name": "half kilogram",
+      "aliases": [
+        "half kg",
+        "aadha kilo",
+        "adha kilo",
+        "आधा किलो"
+      ],
+      "kind": "weight"
+    },
+    {
+      "id": "gram",
+      "name": "grams",
+      "aliases": [
+        "gram",
+        "grams",
+        "gm",
+        "gms"
+      ],
+      "kind": "weight"
+    },
+    {
+      "id": "pound",
+      "name": "pounds",
+      "aliases": [
+        "pound",
+        "pounds",
+        "lb",
+        "lbs"
+      ],
+      "kind": "weight"
+    },
+    {
+      "id": "dozen",
+      "name": "dozen",
+      "aliases": [
+        "dozen",
+        "darjan",
+        "दर्जन"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "pieces",
+      "name": "pieces",
+      "aliases": [
+        "pieces",
+        "piece",
+        "pcs",
+        "pc",
+        "nos"
+      ],
+      "kind": "count"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "weight",
+      "label": "Weight or quantity",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\b\\d+(?:\\.\\d+)?\\s*(?:kg|kilo|pounds?|lbs?|tiers?)\\b|\\b\\d+\\s*(?:pieces?|pcs|cupcakes|dozen|darjan)\\b|\\bhalf kg\\b",
+      "question": {
+        "en": "What weight or how many pieces?",
+        "hinglish": "Kitne kg ya kitne piece?",
+        "options": [
+          "1 kg",
+          "2 kg",
+          "Other"
+        ]
+      }
+    },
+    {
+      "id": "flavour",
+      "label": "Flavour",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bchocolate\\b|\\bvanilla\\b|\\bbutterscotch\\b|\\bpineapple\\b|\\bred velvet\\b|\\bblack forest\\b|\\bflavou?r\\b",
+      "question": {
+        "en": "Which flavour?",
+        "hinglish": "Kaunsa flavour?",
+        "options": [
+          "Chocolate",
+          "Vanilla",
+          "Other"
+        ]
+      }
+    },
+    {
+      "id": "egg",
+      "label": "Eggless or with egg",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\beggless\\b|\\bwith egg\\b|\\bbina ande\\b|\\begg\\b",
+      "question": {
+        "en": "Eggless or with egg?",
+        "hinglish": "Eggless ya egg wala?",
+        "options": [
+          "Eggless",
+          "With egg"
+        ]
+      }
+    },
+    {
+      "id": "design",
+      "label": "Design and message",
+      "weight": 1,
+      "blocks": "price",
+      "when": "\\bcakes?\\b|\\bcupcakes?\\b|केक|\\btiers?\\b|\\bfondant\\b",
+      "detect": "\\bdesign\\b|\\bphoto cake\\b|\\btheme\\b|\\bname\\b|\\bwritten\\b|\\bmessage\\b|\\blikh(?:na|ni|o|e|ke|wa)?\\b|\\bfondant\\b|\\btopper\\b|\\bhappy birthday\\b|\\bnaam\\b|\\bphoto\\b",
+      "question": {
+        "en": "Any design or name to write on it?",
+        "hinglish": "Cake par koi design ya naam likhna hai?",
+        "options": [
+          "Simple",
+          "Theme (send photo)"
+        ]
+      }
+    },
+    {
+      "id": "pickup",
+      "label": "Pickup or delivery",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "\\bpick ?up\\b|\\bdeliver(?:y|ed)?\\b|\\bhome delivery\\b|\\ble jayenge\\b|\\bcollect\\b",
+      "question": {
+        "en": "Pickup or delivery?",
+        "hinglish": "Pickup karenge ya delivery?",
+        "options": [
+          "Pickup",
+          "Delivery (address)"
+        ]
+      }
+    },
+    {
+      "id": "allergens",
+      "label": "Allergies and diet needs",
+      "weight": 1,
+      "blocks": "risk",
+      "detect": "\\ballerg|\\bnut[- ]?free\\b|\\bno nuts?\\b|\\bsugar[- ]?free\\b|\\bgluten\\b|\\bvegan\\b|\\bdiabetic\\b|\\bjain\\b|\\beggless\\b|\\bbina ande\\b",
+      "question": {
+        "en": "Any allergies or diet needs (nuts, sugar-free, Jain)?",
+        "hinglish": "Kisi ko allergy hai, ya sugar-free/Jain chahiye?",
+        "options": []
+      }
+    },
+    {
+      "id": "date_time",
+      "label": "Date and time",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "\\b\\d{1,2}\\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*\\s+\\d{1,2}\\b|\\b\\d{1,2}(?:st|nd|rd|th)\\b|\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b|\\b\\d{1,2}-\\d{1,2}-\\d{2,4}\\b|\\b(?:tareekh|tarikh|date)\\b|\\b(?:kal|parso|tomorrow|today|aaj)\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\b(?:diwali|holi|navratri|dussehra|eid|christmas|rakhi|raksha bandhan|karwa chauth|ganesh chaturthi|new year)\\b|\\b\\d+\\s*(?:baje|pm|am)\\b|\\b(?:morning|evening|shaam|subah)\\b",
+      "question": {
+        "en": "What day and time do you need it?",
+        "hinglish": "Kis din, kitne baje chahiye?",
+        "options": []
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "same_day_custom",
+      "pattern": "aaj hi|today itself|in 2 hours|abhi chahiye",
+      "label": "Same-day custom cake",
+      "why": "Custom designs need setting time; same-day orders limit the design.",
+      "reply": "For today I can do a simple design. A custom theme needs 24 hours notice."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Christmas and New Year",
+      "festivals": [
+        "christmas"
+      ],
+      "daysBefore": 10,
+      "note": "Plum cake and party orders peak in late December."
+    },
+    {
+      "name": "Diwali",
+      "festivals": [
+        "diwali"
+      ],
+      "daysBefore": 21,
+      "note": "Orders pile up in the three weeks before Diwali (Dhanteras falls two days before it)."
+    },
+    {
+      "name": "Valentine’s week",
+      "months": [
+        2
+      ],
+      "note": "Heart cakes and gifting boxes spike in the first half of February."
+    }
+  ],
+  "example_vague_requests": [
+    "Birthday ke liye achha sa cake, 1-2 kg.",
+    "Need some cupcakes for a party."
+  ],
+  "deliverable_checklist": [
+    "Weight or quantity",
+    "Flavour",
+    "Eggless or not",
+    "Design and message",
+    "Pickup or delivery time"
+  ],
+  "will_not_do": [
+    "Deliver outside the agreed area without a charge",
+    "Change the design after baking starts"
+  ],
+  "order_slip": [
+    "Item",
+    "Weight / quantity",
+    "Flavour",
+    "Eggless",
+    "Design / message",
+    "Pickup or delivery",
+    "Date and time",
+    "Price",
+    "Advance paid"
+  ]
+}

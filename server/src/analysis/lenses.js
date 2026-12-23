@@ -1,7 +1,9 @@
 /**
- * Project Type Lenses (Auto-detect + 4 specialized domains).
+ * Project Type Lenses (Auto-detect + 5 specialized domains).
  * Adds domain-specific missing-decision checks without ever confirming anything.
  */
+
+import { shopTrades } from '../trades/index.js';
 
 export const LENSES = [
   {
@@ -24,7 +26,7 @@ export const LENSES = [
         field: 'scope_size',
         category: 'page',
         title: 'Exact pages or screens',
-        detect: /\b\d+\s*(?:pages?|screens?|views?)\b|\b(?:home|about|contact|menu|pricing|checkout|login)\s+page/i,
+        detect: /\b\d+[\s-]*(?:pages?|screens?|views?)\b|\b(?:home|about|contact|menu|pricing|checkout|login)\s+page/i,
         question: 'Which exact pages or screens need to be built for launch?',
         why: 'The number and complexity of pages drive the quote and schedule.',
         impact: 'high',
@@ -34,7 +36,7 @@ export const LENSES = [
         field: 'responsibilities',
         category: 'client_responsibility',
         title: 'Content and asset ownership',
-        detect: /\b(?:content|copy|text|photos?|images?|logo|branding)\s+(?:will be|is|are|provided|ready|supplied|we will|you will)\b|\b(?:i|we)\s+will\s+(?:provide|send|give)\s+(?:the\s+)?(?:content|copy|photos|images|text)/i,
+        detect: /\b(?:content|copy|text|photos?|images?|logo|branding)\s+(?:will be|is|are|provided|ready|supplied|we will|you will)\b|\b(?:i|we)\s+will\s+(?:provide|send|give)\s+(?:the\s+)?(?:content|copy|photos|images|text)|\bwill\s+(?:send|share|provide|give|supply)\b[^.?!]{0,40}\b(?:content|copy|text|photos?|images?)\b/i,
         question: 'Who is providing the text copy, photos, and brand assets — and when will they be ready?',
         why: 'Missing client content is the most common cause of launch delays.',
         impact: 'high',
@@ -218,6 +220,49 @@ export const LENSES = [
       },
     ],
   },
+  {
+    id: 'vendor',
+    name: 'Shop order',
+    shortName: 'Shop order',
+    description: 'Orders for tailors, printers, caterers, bakeries and other local shops.',
+    keywords: /(?!)/, // recognised by its trade words, see detectLens
+    // Size, material, flavour and so on come from the trade's own list (trades/index.js).
+    missingChecks: [
+      {
+        id: 'budget',
+        field: 'budget',
+        category: 'budget',
+        title: 'Agreed price',
+        detect: /₹|\brs\.?\s*\d|\brupees?\b|\binr\b|\b\d+(?:\.\d+)?\s*(?:k|lakhs?|lac|thousand|hazaa?r)\b|\d\s*\/-/i,
+        question: 'What price did you have in mind for this order?',
+        questionHinglish: 'Is order ke liye aapka budget kitna hai?',
+        why: 'Work started without an agreed price is the most common cause of disputes.',
+        impact: 'high',
+      },
+      {
+        id: 'advance',
+        field: 'advance',
+        category: 'constraint',
+        title: 'Advance payment',
+        detect: /\b(?:advance|token|deposit|bayana|booking amount|half (?:now|payment)|\d+\s*%)\b/i,
+        question: 'How much advance will you pay to confirm the order?',
+        questionHinglish: 'Order pakka karne ke liye kitna advance denge?',
+        why: 'An advance covers material if the order is cancelled.',
+        impact: 'medium',
+      },
+      {
+        id: 'deadline',
+        field: 'deadline',
+        category: 'timeline',
+        title: 'Delivery date',
+        detect: /\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|\d{1,2}\/\d{1,2}|\d+\s*(?:days?|din|weeks?)|diwali|holi|christmas|eid|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|parso|tomorrow|today|aaj)\b/i,
+        question: 'Which day do you need it?',
+        questionHinglish: 'Kis din tak chahiye?',
+        why: 'The date decides whether the order can be taken at all.',
+        impact: 'high',
+      },
+    ],
+  },
 ];
 
 export const VALID_LENS_IDS = new Set(LENSES.map((l) => l.id));
@@ -233,6 +278,12 @@ export function detectLens(text, requested = 'auto') {
   }
 
   const input = String(text || '');
+  const trades = shopTrades(input);
+  if (trades.length > 0) {
+    const lens = getLens('vendor');
+    return { id: lens.id, name: lens.name, shortName: lens.shortName, source: 'auto' };
+  }
+
   let best = null;
   let bestScore = 0;
 

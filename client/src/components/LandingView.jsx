@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CANONICAL_BAKERY_SAMPLE } from '../lib/examples.js';
 import { api } from '../lib/api.js';
 import { LetterDesk } from './LetterDesk.jsx';
 import { ProofCurtain } from './ProofCurtain.jsx';
 import { PenStory } from './PenStory.jsx';
+
+const EmailImport = lazy(() => import('./EmailImport.jsx'));
 
 
 const PROOF = [
@@ -12,7 +14,8 @@ const PROOF = [
   { num: '0 bytes', title: 'of client text kept on our server', sub: 'History stays in your browser. Shared links carry the brief inside the link itself.' },
 ];
 
-export function LandingView({ text, setText, domain, setDomain, onSubmit, error, isSubmitting }) {
+export function LandingView({ text, setText, domain, setDomain, onSubmit, error, isSubmitting, onEmail, emailReplyCount }) {
+  const [emailOpen, setEmailOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -136,11 +139,18 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         listening={listening}
         onVoiceToggle={handleVoiceToggle}
         onFileChange={handleFileChange}
-        uploadStatus={uploadStatus}
+        onEmailOpen={() => setEmailOpen(true)}
+        uploadStatus={uploadStatus || (emailReplyCount > 0 ? `${emailReplyCount} later ${emailReplyCount === 1 ? 'message is' : 'messages are'} waiting for the Clarify step.` : '')}
         uploadError={uploadError}
       />
 
       </div>
+
+      {emailOpen && (
+        <Suspense fallback={null}>
+          <EmailImport onClose={() => setEmailOpen(false)} onUse={onEmail} />
+        </Suspense>
+      )}
 
       <ProofCurtain onTryExample={() => focusComposer(CANONICAL_BAKERY_SAMPLE, 'web_dev')} />
 

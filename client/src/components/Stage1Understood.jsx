@@ -77,7 +77,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
           <h2 className="font-display text-3xl leading-none sm:text-4xl">{readiness.label}</h2>
           <p className="mt-2 leading-relaxed" style={{ color: 'var(--muted)' }}>
             {quick
-              ? 'Basic estimate: it counts what the message states, up to 50. The AI review is unavailable right now, so nothing is marked confirmed.'
+              ? 'Basic estimate: it counts what the message states, up to 50. The AI review is unavailable right now, so nothing is marked confirmed until the client answers.'
               : result?.analysis?.summary || 'Settle the points below before you quote or build.'}
           </p>
           <div className="verdict-notes">
@@ -189,7 +189,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
           ))}
           {visibleReqs.map((r) => {
             const meta = STATUS_META[r.status] || STATUS_META.unclear;
-            const quotes = (r.evidence || []).map((ev) => ev.quote).filter((q) => q && !r.title.toLowerCase().includes(q.toLowerCase()));
+            const quotes = (r.answer ? [r.answer] : (r.evidence || []).map((ev) => ev.quote)).filter((q) => q && !r.title.toLowerCase().includes(q.toLowerCase()));
             return (
               <LedgerRow
                 key={r.id}
@@ -198,7 +198,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
                 onSelect={onSelectItem}
                 status={meta.label}
                 color={meta.color}
-                note={IMPACT_LABEL[r.impact] || IMPACT_LABEL.medium}
+                note={r.answer ? 'Answered by the client' : IMPACT_LABEL[r.impact] || IMPACT_LABEL.medium}
                 title={r.title.replace(/"([^"]+)"/g, '“$1”').replace(' — ', ': ')}
                 quotes={quotes}
                 quoteClass={`hl-${r.status}`}

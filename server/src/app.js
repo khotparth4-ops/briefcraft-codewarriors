@@ -12,11 +12,11 @@ import { createApiRouter } from './routes/api.js';
 /** Kept identical to vercel.json, which sets it for the static pages (a test compares the two). */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://apis.google.com https://www.gstatic.com",
+  "script-src 'self' https://apis.google.com https://www.gstatic.com https://accounts.google.com/gsi/client",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.googleusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://accounts.google.com/gsi/",
   "frame-src https://*.firebaseapp.com https://accounts.google.com",
   "object-src 'none'",
   "base-uri 'none'",

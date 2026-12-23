@@ -6,11 +6,13 @@ export function createGeminiProvider({
   model = 'gemini-3.5-flash-lite',
   fallbackModels = ['gemini-3.8-flash', 'gemini-3.6-flash'],
   timeoutMs = 45000,
-  hedgeMs = 7000,
+  hedgeMs = 4000,
   client = null,
 }) {
   const ai = client || new GoogleGenAI({ apiKey });
-  const models = [model, ...fallbackModels.filter((m) => m && m !== model)];
+  const [second, ...others] = fallbackModels.filter((m) => m && m !== model);
+  // The fast model gets a second chance: its "high demand" errors usually pass within seconds.
+  const models = second ? [model, second, ...(others.length ? [model, ...others] : [])] : [model];
 
   async function ask(candidate, { systemPrompt, parts, responseSchema }, abortSignal) {
     const response = await ai.models.generateContent({
@@ -22,6 +24,8 @@ export function createGeminiProvider({
         ...(responseSchema ? { responseSchema } : {}),
         temperature: 0.1,
         maxOutputTokens: 16384,
+        // The bigger models think first by default, which costs 20 seconds a review does not have.
+        ...(candidate === model ? {} : { thinkingConfig: { thinkingLevel: 'LOW' } }),
         abortSignal,
       },
     });

@@ -9,6 +9,7 @@ import {
   GitCompare,
   Mail,
   MessageSquare,
+  Link2,
   List,
   ShieldAlert,
   ThumbsUp,
@@ -16,6 +17,8 @@ import {
 } from 'lucide-react';
 import { copyText as copyToClipboard } from '../lib/copyText.js';
 import { api } from '../lib/api.js';
+import { encodeQuestionLink } from '../lib/answerLink.js';
+import { orderMessage } from '../lib/orderMessage.js';
 
 function formatQuestions(selected, style, projectTitle) {
   const lines = selected.map((q, i) => `${i + 1}. ${q.text}`);
@@ -64,8 +67,11 @@ export function Stage2Clarify({
   scopeChecks,
   onAddScopeCheck,
   onDecideChange,
+  emailReplies = [],
+  onUseEmailReply,
   onNextStage,
 }) {
+  const [answerLink, setAnswerLink] = useState('');
   const [copiedId, setCopiedId] = useState('');
   const [replyText, setReplyText] = useState('');
   const [comparing, setComparing] = useState(false);
@@ -83,6 +89,22 @@ export function Stage2Clarify({
     } catch {
       // copyToClipboard reports its own failure
     }
+  }
+
+  const projectTitle = result?.analysis?.projectTitle;
+  // The basic check has no real title, and its label means nothing to a client.
+  const clientTitle = result?.mode === 'quick_check' ? 'your project' : projectTitle || 'your project';
+  // A question the client has already answered is not sent again.
+  const openIds = new Set([
+    ...(result?.analysis?.requirements || []).filter((r) => r.status !== 'confirmed').map((r) => r.id),
+    ...(result?.analysis?.contradictions || []).map((c) => c.id),
+  ]);
+  const toSend = selectedQuestions.filter((q) => !q.relatedIds?.length || q.relatedIds.some((id) => openIds.has(id)));
+
+  async function handleAnswerLink() {
+    const url = await encodeQuestionLink({ reviewId: result.id, title: clientTitle, questions: toSend });
+    setAnswerLink(url);
+    copyText('answer-link', url);
   }
 
   async function handleCompareReply() {
@@ -156,8 +178,8 @@ export function Stage2Clarify({
               <button
                 key={id}
                 type="button"
-                disabled={selectedQuestions.length === 0}
-                onClick={() => copyText(`q-${id}`, formatQuestions(selectedQuestions, id, result?.analysis?.projectTitle))}
+                disabled={toSend.length === 0}
+                onClick={() => copyText(`q-${id}`, formatQuestions(toSend, id, projectTitle))}
                 className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
                 style={{
                   borderColor: main ? 'var(--btn-bg)' : 'var(--line)',
@@ -169,6 +191,28 @@ export function Stage2Clarify({
                 {copiedId === `q-${id}` ? 'Copied!' : label}
               </button>
             ))}
+          </div>
+        )}
+
+        {questions.length > 0 && (
+          <div className="answer-offer">
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold">Let the client answer on their own page</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                They open a link, fill in the answers and send them back. Each answer waits here for you to accept.
+              </p>
+            </div>
+            <button type="button" className="ink-btn btn-tactile" disabled={toSend.length === 0} onClick={handleAnswerLink}>
+              {copiedId === 'answer-link' ? <Check className="size-4" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
+              {copiedId === 'answer-link' ? 'Link copied' : answerLink ? 'Copy a new link' : 'Make an answer link'}
+            </button>
+            {answerLink && (
+              <p className="w-full text-sm" role="status">
+                Send this link to your client. Anyone who has it can read these {toSend.length} questions.{' '}
+                <a href={answerLink} target="_blank" rel="noreferrer" className="font-semibold underline">See what they see</a>{' or '}
+                <a href={`https://wa.me/?text=${encodeURIComponent(`Hi! Please answer a few quick questions about ${clientTitle} here:\n${answerLink}`)}`} target="_blank" rel="noreferrer" className="font-semibold underline">send it on WhatsApp</a>.
+              </p>
+            )}
           </div>
         )}
 
@@ -192,6 +236,7 @@ export function Stage2Clarify({
                 />
                 <label htmlFor={`q-check-${q.id}`} className="min-w-0 flex-1 cursor-pointer leading-snug">
                   <span className="block text-base">{q.text}</span>
+                  {q.relatedIds?.length > 0 && !q.relatedIds.some((id) => openIds.has(id)) && <span className="block text-sm font-semibold" style={{ color: 'var(--ok)' }}>Answered</span>}
                   <span className="mt-1 inline-flex items-center gap-2 text-xs" style={{ color: 'var(--faint)' }}>
                     <span>{`${q.priority[0].toUpperCase()}${q.priority.slice(1)} priority, ${q.group.replace(/_/g, ' ')}`}</span>
                   </span>
@@ -201,6 +246,24 @@ export function Stage2Clarify({
           </ul>
         )}
       </section>
+
+      {result?.shop && (
+        <section className="rounded-2xl border p-5" style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl leading-tight font-normal">Order message for the customer</h2>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                {result.shop.trades.length > 0 ? `Checked as: ${result.shop.trades.join(', ')}. ` : ''}It repeats only their own words and asks for the rest.
+              </p>
+            </div>
+            <button type="button" className="ink-btn btn-tactile" onClick={() => copyText('order', orderMessage(result, questions))}>
+              {copiedId === 'order' ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+              {copiedId === 'order' ? 'Copied' : 'Copy message'}
+            </button>
+          </div>
+          <pre className="order-message font-display">{orderMessage(result, questions)}</pre>
+        </section>
+      )}
 
       {/* Terms Guard */}
       {riskFlags.length > 0 && (
@@ -322,6 +385,7 @@ export function Stage2Clarify({
 
       {/* Client's Reply Comparator */}
       <section
+        id="client-replies"
         className="rounded-2xl border p-5"
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
@@ -338,6 +402,17 @@ export function Stage2Clarify({
           When the client replies with answers or extra requests, paste it here. BriefCraft flags new scope, modifications,
           and resolved questions — nothing changes in your brief until you click Accept.
         </p>
+
+        {emailReplies.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {emailReplies.map((text, i) => (
+              <li key={`${i}-${text.slice(0, 20)}`} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-1.5" style={{ borderColor: 'var(--line)' }}>
+                <span className="min-w-0 truncate text-sm">From the email: “{text}”</span>
+                <button type="button" className="quiet-btn shrink-0" style={{ color: 'var(--accent)' }} onClick={() => { setReplyText(text); onUseEmailReply(i); }}>Use as reply</button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <textarea
           rows={4}

@@ -1,5 +1,7 @@
 import { getLens } from '../analysis/lenses.js';
 import { findVagueTerms } from '../analysis/vague.js';
+import { findBudgetConflict } from '../analysis/budget.js';
+import { addShopPoints, requestLanguage } from '../trades/index.js';
 
 /** "First draft in 3 days, launch in 10 days" is a plan, not a contradiction. */
 const TIME_UNIT = /^(?:day|week|month)/;
@@ -44,6 +46,20 @@ export function findNumericContradictions(text) {
     }
   }
 
+  const budget = findBudgetConflict(input);
+  if (budget) {
+    conflicts.push({
+      id: `C${conflicts.length + 1}`,
+      summary: `Two different budgets stated: "${budget.a.quote}" vs. "${budget.b.quote}".`,
+      quoteA: budget.a.quote,
+      spansA: budget.a.spans,
+      quoteB: budget.b.quote,
+      spansB: budget.b.spans,
+      resolved: false,
+      question: `You mentioned both "${budget.a.quote}" and "${budget.b.quote}" as the budget. Which one should we plan for?`,
+    });
+  }
+
   return conflicts;
 }
 
@@ -51,11 +67,11 @@ export function findNumericContradictions(text) {
  * Honest rules-only quick check when no AI provider is configured or AI fails.
  * Guarantees 0 Confirmed items and labels every output transparently.
  */
-export function buildQuickCheckAnalysis(text, lensInfo) {
+export function buildQuickCheckAnalysis(text, lensInfo, trades = []) {
   const lens = getLens(lensInfo.id);
   const vague = findVagueTerms(text);
   const contradictions = findNumericContradictions(text);
-  const requirements = [];
+  let requirements = [];
 
   for (const hit of vague) {
     requirements.push({
@@ -73,8 +89,11 @@ export function buildQuickCheckAnalysis(text, lensInfo) {
     });
   }
 
+  if (trades.length > 0) requirements = addShopPoints(requirements, text, trades);
+
   for (const check of lens.missingChecks) {
-    if (!check.detect.test(text)) {
+    const asked = lens.id === 'vendor' && requirements.some((r) => r.category === check.category);
+    if (!asked && !check.detect.test(text)) {
       requirements.push({
         id: `R${requirements.length + 1}`,
         category: check.category,
@@ -82,7 +101,7 @@ export function buildQuickCheckAnalysis(text, lensInfo) {
         title: check.title,
         detail: `The request does not clearly specify ${check.title.toLowerCase()}.`,
         evidence: [],
-        clarificationNeeded: check.question,
+        clarificationNeeded: (requestLanguage(text) === 'hinglish' && check.questionHinglish) || check.question,
         field: check.field,
         impact: check.impact,
         whyItMatters: check.why,

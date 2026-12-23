@@ -15,6 +15,7 @@ export function applyDecision(session, scopeCheckId, changeId, decision) {
   const itemId = `REPLY-${scopeCheckId}-${changeId}`;
   const related = new Set(change.baselineIds || []);
   const reqs = (session.result?.analysis?.requirements || []).filter((r) => related.has(r.id));
+  const conflicts = (session.result?.analysis?.contradictions || []).filter((c) => related.has(c.id));
   const hidden = check.hidden?.[changeId];
   let { sections = [], checklist = [], openDecisions = [] } = session.brief;
 
@@ -53,7 +54,8 @@ export function applyDecision(session, scopeCheckId, changeId, decision) {
       checklist = [...checklist, { id: itemId, text: change.title, quote: change.evidence?.[0]?.quote || '', done: false }];
     }
     if (settles) {
-      const settled = (d) => reqs.some((r) => d.startsWith(`${r.title}: `));
+      const settled = (d) => reqs.some((r) => d.startsWith(`${r.title}: `))
+        || conflicts.some((c) => d === `Resolve conflict: "${c.quoteA}" vs. "${c.quoteB}"`);
       nextHidden.openDecisions = openDecisions.filter(settled);
       openDecisions = openDecisions.filter((d) => !settled(d));
     }

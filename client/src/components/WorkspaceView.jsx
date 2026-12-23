@@ -24,6 +24,8 @@ export function WorkspaceView({
   onSelectAllQuestions,
   onAddScopeCheck,
   onDecideChange,
+  emailReplies,
+  onUseEmailReply,
   onToggleChecklist,
   onSetSuggestions,
   onAddSuggestionToScope,
@@ -142,6 +144,8 @@ export function WorkspaceView({
           {stage === 2 && (
             <Stage2Clarify
               result={result}
+              emailReplies={emailReplies}
+              onUseEmailReply={onUseEmailReply}
               activeItemId={activeItemId}
               onSelectItem={setActiveItemId}
               questions={questions}

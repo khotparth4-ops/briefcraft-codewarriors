@@ -1,0 +1,337 @@
+{
+  "id": "caterer",
+  "name": "Caterer and tiffin service",
+  "aliases": [
+    "catering",
+    "caterer",
+    "tiffin",
+    "tiffins",
+    "dabba",
+    "buffet",
+    "halwai",
+    "टिफिन",
+    "केटरिंग",
+    "कैटरर",
+    "हलवाई"
+  ],
+  "weak_aliases": [
+    "khana",
+    "खाना",
+    "भोजन",
+    "thali",
+    "satvik"
+  ],
+  "units_and_terms": [
+    "plate",
+    "half plate",
+    "full plate",
+    "per head",
+    "per plate",
+    "kg",
+    "buffet",
+    "counter",
+    "veg",
+    "non-veg",
+    "jain",
+    "satvik",
+    "log",
+    "logon",
+    "guests",
+    "mehmaan",
+    "people"
+  ],
+  "local_units": [
+    {
+      "id": "plate",
+      "name": "plates",
+      "aliases": [
+        "plate",
+        "plates",
+        "प्लेट"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "half_plate",
+      "name": "half plate",
+      "aliases": [
+        "half plate",
+        "half plates",
+        "हाफ प्लेट"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "dozen",
+      "name": "dozen",
+      "aliases": [
+        "dozen",
+        "darjan",
+        "दर्जन"
+      ],
+      "kind": "count"
+    },
+    {
+      "id": "kg",
+      "name": "kilograms",
+      "aliases": [
+        "kg",
+        "kgs",
+        "kilo",
+        "kilos",
+        "किलो"
+      ],
+      "kind": "weight"
+    },
+    {
+      "id": "litre",
+      "name": "litres",
+      "aliases": [
+        "litre",
+        "litres",
+        "liter",
+        "liters",
+        "ltr",
+        "लीटर"
+      ],
+      "kind": "volume"
+    },
+    {
+      "id": "frequency",
+      "name": "how often (tiffin)",
+      "aliases": [
+        "daily",
+        "weekly",
+        "per day",
+        "per month",
+        "monthly",
+        "roz",
+        "rozana",
+        "mahina",
+        "mahine"
+      ],
+      "kind": "frequency"
+    },
+    {
+      "id": "guests",
+      "name": "guests",
+      "aliases": [
+        "guests",
+        "log",
+        "logon",
+        "people",
+        "pax",
+        "persons",
+        "bachche",
+        "adults",
+        "members"
+      ],
+      "kind": "count"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "headcount",
+      "label": "Number of people",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\b\\d+\\s*(?:log|logon|logo|bachche|bacche|bachon|kids|children|adults|members|ladies|gents|people|guests?|pax|persons?|plates?|tiffins?|lunches|meals)\\b",
+      "question": {
+        "en": "How many people exactly?",
+        "hinglish": "Kitne log honge?",
+        "options": [
+          "Number (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "menu",
+      "label": "Menu",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\bmenu\\b|\\bstarters?\\b|\\bmain (?:course|dishes)\\b|\\bdessert\\b|\\bsweets?\\b|\\bpaneer\\b|\\bdal\\b|\\bsabzi\\b|\\bbiryani\\b|\\bpuri\\b|\\broti\\b|\\bchawal\\b|\\bhalwa\\b|\\btea\\b",
+      "question": {
+        "en": "Which dishes do you want?",
+        "hinglish": "Kaun kaun si dish chahiye?",
+        "options": [
+          "Send options",
+          "I will send the menu"
+        ]
+      }
+    },
+    {
+      "id": "food_type",
+      "label": "Veg, non-veg, Jain",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bveg\\b|\\bnon[- ]?veg\\b|\\bjain\\b|\\bsatvik\\b|\\bno onion\\b|\\begg",
+      "question": {
+        "en": "Veg only, or non-veg too?",
+        "hinglish": "Sirf veg ya non-veg bhi?",
+        "options": [
+          "Veg only",
+          "Veg + non-veg",
+          "Jain / satvik"
+        ]
+      }
+    },
+    {
+      "id": "date_time",
+      "label": "Date and serving time",
+      "weight": 3,
+      "blocks": "date",
+      "detect": "(?=[\\s\\S]*(?:\\b\\d+\\s*(?:baje|pm|am)\\b|\\b(?:morning|subah|dopahar|afternoon|evening|shaam|night|raat)\\b))(?:\\b\\d{1,2}\\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*|\\b(?:tareekh|date)\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\b\\d+\\s*(?:baje|pm|am)\\b)",
+      "question": {
+        "en": "What date and time should the food be served?",
+        "hinglish": "Khana kis din, kitne baje chahiye?",
+        "options": [
+          "Date and time (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "service",
+      "label": "Service and serving staff",
+      "weight": 1,
+      "blocks": "price",
+      "detect": "\\bstaff\\b|\\bwaiters?\\b|\\bserving\\b|\\bcounter\\b|\\bbuffet\\b|\\bdelivery only\\b|\\bteam\\b|\\bhalwai\\b|\\bcooks?\\b|\\bbartan\\b",
+      "question": {
+        "en": "Delivery only, or with serving staff?",
+        "hinglish": "Sirf delivery ya serving staff bhi?",
+        "options": [
+          "Delivery only",
+          "With staff"
+        ]
+      },
+      "when": "^(?![\\s\\S]*\\b(?:tiffins?|dabba)\\b)"
+    },
+    {
+      "id": "portion",
+      "label": "Portion size",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bhalf plate\\b|\\bfull plate\\b|\\bportions?\\b|\\bunlimited\\b|\\b\\d+\\s*(?:rotis?|chapatis?|puris?|pieces?)\\b|\\bquantity\\b",
+      "question": {
+        "en": "What portion size per person?",
+        "hinglish": "Portion kitna: full plate ya half plate?",
+        "options": [
+          "Full plate",
+          "Half plate"
+        ]
+      }
+    },
+    {
+      "id": "location",
+      "label": "Serving or delivery place",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\bvenue\\b|\\bhall\\b|\\blawn\\b|\\bghar\\b|\\bat home\\b|\\boffice\\b|\\baddress\\b|\\bsociety\\b|\\bbanquet\\b|\\bmandir\\b|\\bterrace\\b|\\bfarm ?house\\b|\\bdeliver(?:y)? (?:to|at)\\b",
+      "question": {
+        "en": "Where should the food be served or delivered?",
+        "hinglish": "Khana kahan serve ya deliver karna hai?",
+        "options": []
+      }
+    },
+    {
+      "id": "tiffin_plan",
+      "label": "Tiffin frequency",
+      "weight": 3,
+      "blocks": "price",
+      "when": "\\btiffins?\\b|\\bdabba\\b|टिफिन",
+      "detect": "\\b(?:daily|weekly|roz|rozana|har din|alternate days?)\\b|\\bmon(?:day)?\\s*(?:to|-|se)\\s*(?:fri|sat)|\\b\\d+\\s*(?:din|days?)\\s*(?:a|per|in a|har)\\s*(?:week|hafte)\\b",
+      "question": {
+        "en": "How often do you need the tiffin?",
+        "hinglish": "Tiffin roz chahiye ya kuch din?",
+        "options": [
+          "Every day",
+          "Some days a week"
+        ]
+      }
+    },
+    {
+      "id": "tiffin_duration",
+      "label": "Tiffin duration",
+      "weight": 2,
+      "blocks": "price",
+      "when": "\\btiffins?\\b|\\bdabba\\b|टिफिन",
+      "detect": "\\b\\d+\\s*(?:din|days?|weeks?|hafte|months?|mahine?|mahina)\\b|\\b(?:monthly|mahine bhar|one month|ek mahina)\\b",
+      "question": {
+        "en": "For how long do you need it?",
+        "hinglish": "Kitne din ya mahine ke liye chahiye?",
+        "options": []
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "headcount_open",
+      "pattern": "(?:around|about|lagbhag|approx\\.?|kareeb)\\s+\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:log|people|guests?|pax|persons?|plates?)|\\d+\\s*[-–]\\s*\\d+\\s*(?:log|people|guests?|pax|persons?|plates?)|zyada bhi ho sakte",
+      "label": "Headcount not fixed",
+      "why": "Food is cooked by headcount; extra guests on the day are the most common dispute.",
+      "reply": "Please confirm the final count 3 days before. Plates above that are charged at [rate] each."
+    },
+    {
+      "id": "pay_after_event",
+      "pattern": "event ke baad|after the event|baad mein denge|pehle kuch nahi",
+      "label": "Payment only after the event",
+      "why": "Groceries are bought in advance; without an advance the caterer carries the full cost.",
+      "reply": "I take 30% in advance to buy groceries, and the rest after the event."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Wedding season",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        4,
+        5
+      ],
+      "note": "Most bookings cluster in these months; confirm the date early and expect rush pricing."
+    },
+    {
+      "name": "Diwali",
+      "festivals": [
+        "diwali"
+      ],
+      "daysBefore": 21,
+      "note": "Orders pile up in the three weeks before Diwali (Dhanteras falls two days before it)."
+    },
+    {
+      "name": "Navratri",
+      "festivals": [
+        "dussehra"
+      ],
+      "daysBefore": 10,
+      "note": "Satvik and fasting menus are in high demand during Navratri."
+    }
+  ],
+  "example_vague_requests": [
+    "Shaadi ke liye khana chahiye, achha sa, 200-250 log.",
+    "Office ke liye daily tiffin, reasonable rate."
+  ],
+  "deliverable_checklist": [
+    "Final headcount",
+    "Menu agreed",
+    "Veg / non-veg / Jain",
+    "Date and serving time",
+    "Service staff and counters",
+    "Advance received"
+  ],
+  "will_not_do": [
+    "Serve more plates than agreed at the same rate",
+    "Provide crockery or tables unless agreed"
+  ],
+  "order_slip": [
+    "Event",
+    "Date and time",
+    "Headcount",
+    "Menu",
+    "Veg / non-veg",
+    "Service",
+    "Rate per plate",
+    "Advance paid"
+  ]
+}

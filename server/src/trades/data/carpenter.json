@@ -1,0 +1,277 @@
+{
+  "id": "carpenter",
+  "name": "Carpenter and interior work",
+  "aliases": [
+    "carpenter",
+    "wardrobe",
+    "almirah",
+    "modular kitchen",
+    "furniture",
+    "cupboard",
+    "false ceiling",
+    "tv unit",
+    "badhai",
+    "बढ़ई",
+    "अलमारी",
+    "फर्नीचर",
+    "kitchen modular",
+    "कारपेंटर",
+    "वार्डरोब"
+  ],
+  "weak_aliases": [
+    "interior",
+    "modular",
+    "shelf",
+    "shelves",
+    "mistri"
+  ],
+  "units_and_terms": [
+    "ft",
+    "feet",
+    "inch",
+    "sq ft",
+    "mm",
+    "plywood",
+    "ply",
+    "laminate",
+    "veneer",
+    "mdf",
+    "hinged",
+    "sliding",
+    "granite",
+    "quartz"
+  ],
+  "local_units": [
+    {
+      "id": "ft",
+      "name": "feet",
+      "aliases": [
+        "feet",
+        "foot",
+        "ft",
+        "fit",
+        "फीट"
+      ],
+      "kind": "length"
+    },
+    {
+      "id": "inch",
+      "name": "inches",
+      "aliases": [
+        "inch",
+        "inches",
+        "इंच"
+      ],
+      "kind": "length"
+    },
+    {
+      "id": "mm",
+      "name": "millimetres",
+      "aliases": [
+        "mm",
+        "millimetre",
+        "millimetres"
+      ],
+      "kind": "length"
+    },
+    {
+      "id": "sqft",
+      "name": "square feet",
+      "aliases": [
+        "sq ft",
+        "sq. ft",
+        "sqft",
+        "square feet",
+        "sq feet"
+      ],
+      "kind": "area"
+    },
+    {
+      "id": "rft",
+      "name": "running feet",
+      "aliases": [
+        "running feet",
+        "running ft",
+        "rft",
+        "r ft"
+      ],
+      "kind": "length"
+    }
+  ],
+  "must_ask": [
+    {
+      "id": "dimensions",
+      "label": "Measurements",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\d+\\s*(?:x|×|by)\\s*\\d+|\\b\\d+\\s*(?:ft|feet|foot|inch|mm)\\b",
+      "question": {
+        "en": "What are the exact measurements?",
+        "hinglish": "Exact naap kya hai?",
+        "options": [
+          "Please come and measure",
+          "Sending measurements"
+        ]
+      }
+    },
+    {
+      "id": "material",
+      "label": "Material grade",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\bply(?:wood)?\\b|\\bmdf\\b|\\bboard\\b|\\bteak\\b|\\bsheesham\\b|\\bmarine\\b|\\bgypsum\\b|\\bpop\\b|\\bwpc\\b|\\bupvc\\b|\\baluminium\\b|\\bglass\\b|\\bhdhmr\\b|\\bparticle ?board\\b",
+      "question": {
+        "en": "Which material and grade?",
+        "hinglish": "Kaunsa material aur grade?",
+        "options": [
+          "Plywood",
+          "MDF",
+          "Solid wood"
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "label": "Finish",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\blaminate\\b|\\bveneer\\b|\\bpaint\\b|\\bpu\\b|\\bpolish\\b|\\bacrylic\\b",
+      "question": {
+        "en": "Which finish do you want?",
+        "hinglish": "Finish kaunsa chahiye?",
+        "options": [
+          "Laminate",
+          "Veneer",
+          "Paint"
+        ]
+      }
+    },
+    {
+      "id": "hardware",
+      "label": "Hardware",
+      "weight": 1,
+      "blocks": "price",
+      "detect": "\\bhinges?\\b|\\bhinged\\b|\\bsliding\\b|\\bchannels?\\b|\\bhandles?\\b|\\bsoft close\\b",
+      "question": {
+        "en": "Which hinges and channels?",
+        "hinglish": "Hinges aur channel kaunse?",
+        "options": [
+          "Standard",
+          "Soft close (brand?)"
+        ]
+      },
+      "when": "\\bwardrobes?\\b|\\bcupboards?\\b|\\bkitchen\\b|\\bdrawers?\\b|\\bcabinets?\\b|\\bbeds?\\b|\\btables?\\b|\\btv unit\\b|\\balmirah\\b|\\bdoors?\\b|\\bshutters?\\b|\\bshel(?:f|ves)\\b|\\bbookshel\\w*|\\bracks?\\b|अलमारी"
+    },
+    {
+      "id": "timeline",
+      "label": "Finish date",
+      "weight": 2,
+      "blocks": "date",
+      "detect": "\\bbefore\\b|\\bpehle\\b|\\bby\\b|\\btak\\b|\\bweeks?\\b|\\bdays?\\b|\\bdin\\b|\\bweekend\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|\\b\\d{1,2}\\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w*",
+      "question": {
+        "en": "By when should the work be finished?",
+        "hinglish": "Kaam kab tak poora chahiye?",
+        "options": [
+          "Dates (tell me)"
+        ]
+      }
+    },
+    {
+      "id": "work",
+      "label": "What to make",
+      "weight": 3,
+      "blocks": "price",
+      "detect": "\\bwardrobes?\\b|\\balmirah\\b|\\bkitchen\\b|\\bbeds?\\b|\\btables?\\b|\\bshel(?:f|ves)\\b|\\bcupboards?\\b|\\btv unit\\b|\\bdoors?\\b|\\bwindows?\\b|\\bsofa\\b|\\bcabinets?\\b|\\bpartition\\b|\\bfalse ceiling\\b|\\bracks?\\b|\\bdrawers?\\b|अलमारी",
+      "question": {
+        "en": "What exactly should be made?",
+        "hinglish": "Kya kya banana hai?",
+        "options": []
+      }
+    },
+    {
+      "id": "material_supply",
+      "label": "Who supplies the material",
+      "weight": 2,
+      "blocks": "price",
+      "detect": "\\b(?:material|ply|plywood|laminate|saman|samaan)\\s+(?:aap|hum|main|mai|we|you|i)\\b|\\b(?:aap|hum|main|we|you|i)\\s+(?:will\\s+)?(?:laenge|layenge|launga|dunga|dungi|denge|provide|supply|buy|bring)\\b|\\bwith material\\b|\\blabou?r only\\b|\\bsirf labou?r\\b|\\bmaterial (?:included|ke saath|sahit)\\b|\\b(?:aap|hum|main|we|you|i)\\s+(?:hi\\s+)?(?:lana|laana|la dena|le aana)\\b|\\bmaterial\\b[^.,]{0,20}\\baapka\\b|\\blabou?r\\s*(?:\\+|and|aur)\\s*material\\b",
+      "question": {
+        "en": "Will you supply the material, or should I buy it?",
+        "hinglish": "Material aap denge ya main laun?",
+        "options": [
+          "I will supply it",
+          "You buy it"
+        ]
+      }
+    },
+    {
+      "id": "install",
+      "label": "Delivery and installation",
+      "weight": 2,
+      "blocks": "other",
+      "detect": "\\binstall|\\bfitting\\b|\\bfit (?:kar|karna|karke)\\b|\\blaga(?:na|ni| do| dena)\\b|\\bdelivery\\b|\\bsite (?:par|pe)\\b|\\bon site\\b",
+      "question": {
+        "en": "Is delivery and installation included?",
+        "hinglish": "Delivery aur fitting bhi karni hai?",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    }
+  ],
+  "risky_terms": [
+    {
+      "id": "price_before_measuring",
+      "pattern": "baad mein naap|approx(?:imate)? size|lagbhag \\d+",
+      "label": "Price quoted before measuring",
+      "why": "A price given before measuring changes once the real size is known.",
+      "reply": "This is an estimate. The final price comes after I measure on site."
+    }
+  ],
+  "season_pressure": [
+    {
+      "name": "Diwali",
+      "festivals": [
+        "diwali"
+      ],
+      "daysBefore": 21,
+      "note": "Orders pile up in the three weeks before Diwali (Dhanteras falls two days before it)."
+    },
+    {
+      "name": "Housewarming season",
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "note": "Many families finish interiors before Diwali and winter griha pravesh dates."
+    }
+  ],
+  "example_vague_requests": [
+    "Achha sa wardrobe banwana hai bedroom mein.",
+    "Kitchen modular karna hai, budget friendly."
+  ],
+  "deliverable_checklist": [
+    "Measurements taken on site",
+    "Material grade",
+    "Finish",
+    "Hardware",
+    "Start and finish dates",
+    "Advance and payment stages"
+  ],
+  "will_not_do": [
+    "Electrical or plumbing changes unless agreed",
+    "Civil work (breaking walls) unless agreed"
+  ],
+  "order_slip": [
+    "Item",
+    "Measurements",
+    "Material",
+    "Finish",
+    "Hardware",
+    "Start date",
+    "Finish date",
+    "Price",
+    "Advance paid"
+  ]
+}

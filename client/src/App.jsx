@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { LandingView } from './components/LandingView.jsx';
 import { WorkspaceView } from './components/WorkspaceView.jsx';
 import { applyDecision } from './lib/scopeDecision.js';
 import { ReviewingModal } from './components/ReviewingModal.jsx';
 import { HistoryDrawer } from './components/HistoryDrawer.jsx';
+import { AnswerView } from './components/AnswerView.jsx';
+import { answersToScopeCheck } from './lib/answerLink.js';
+import { settledResult } from './lib/settled.js';
 import { SharedBriefView } from './components/SharedBriefView.jsx';
 import { api } from './lib/api.js';
 import { loadHistory, saveSession, deleteSession, clearHistory } from './lib/storage.js';
@@ -49,6 +52,8 @@ export function App() {
   // The review being shown: its text, then the server's result once it arrives.
   const [review, setReview] = useState(null);
   const runRef = useRef(0);
+  // Later messages of an imported email: they wait in Clarify as the client's replies.
+  const [emailReplies, setEmailReplies] = useState([]);
 
   // Active workspace session state
   const [session, setSession] = useState(null);
@@ -90,7 +95,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (route.pathname.startsWith('/brief')) return;
+    if (route.pathname.startsWith('/brief') || route.pathname.startsWith('/answer')) return;
     const id = /^#review-([\w-]+)$/.exec(route.hash)?.[1];
     if (!id) { setSession(null); return; }
     setSession((open) => {
@@ -154,11 +159,26 @@ export function App() {
       scopeChecks: [],
       suggestions: [],
       addedIdeaIds: [],
+      emailReplies,
     });
+    setEmailReplies([]);
     goTo(`/#review-${result.id}`);
     setStage(1);
     closeReview();
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // Answers that came back through a link land in Clarify as pending changes on their questions.
+  function handleAddAnswers(saved, reply) {
+    const check = answersToScopeCheck(saved, reply);
+    const next = check ? { ...saved, scopeChecks: [...(saved.scopeChecks || []), check] } : saved;
+    setAuthNotice(check ? '' : 'These answers are already in this brief.');
+    setRequestText(saved.requestText || '');
+    setDomain(saved.domain || 'auto');
+    persistSession(next);
+    goTo(`/#review-${saved.id}`);
+    setStage(2);
+    requestAnimationFrame(() => document.getElementById('client-replies')?.scrollIntoView({ block: 'start' }));
   }
 
   function handleToggleQuestion(qId) {
@@ -263,10 +283,14 @@ export function App() {
   }
 
   const isSharedRoute = route.pathname.startsWith('/brief');
+  const isAnswerRoute = route.pathname.startsWith('/answer');
+  const shown = useMemo(() => (session ? settledResult(session.result, session.scopeChecks) : null), [session]);
 
   return (
     <div className="min-h-dvh">
-      <Header
+      {isAnswerRoute ? (
+        <div className="answer-brand"><button type="button" onClick={handleGoHome} className="font-display">BriefCraft</button></div>
+      ) : <Header
         theme={theme}
         onSetTheme={setTheme}
         health={health}
@@ -277,7 +301,7 @@ export function App() {
         firebaseReady={isFirebaseConfigured()}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
-      />
+      />}
 
       {authNotice && (
         <div
@@ -301,13 +325,17 @@ export function App() {
         </div>
       )}
 
-      {isSharedRoute ? (
+      {isAnswerRoute ? (
+        <AnswerView hash={route.hash} sessions={history} onAdd={handleAddAnswers} onBackHome={handleGoHome} />
+      ) : isSharedRoute ? (
         <SharedBriefView hash={route.hash} onBackHome={handleGoHome} />
       ) : session ? (
         <WorkspaceView
           key={session.id}
           error={error}
-          result={session.result}
+          result={shown}
+          emailReplies={session.emailReplies || []}
+          onUseEmailReply={(i) => persistSession({ ...session, emailReplies: session.emailReplies.filter((_, n) => n !== i) })}
           brief={session.brief}
           questions={session.questions}
           scopeChecks={session.scopeChecks || []}
@@ -336,6 +364,8 @@ export function App() {
         <LandingView
           text={requestText}
           setText={setRequestText}
+          onEmail={(first, later) => { setRequestText(first); setEmailReplies(later); setDomain('auto'); }}
+          emailReplyCount={emailReplies.length}
           domain={domain}
           setDomain={setDomain}
           onSubmit={runAnalysis}

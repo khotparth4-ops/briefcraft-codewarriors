@@ -1060,3 +1060,50 @@ header .theme-pill button[aria-pressed="true"] { background-color: rgb(236 199 1
     --miss: #8a3410; --miss-bg: #fff; --vague: #7a4700; --rev: #5d2784; --rev-bg: #fff; background: #fff !important; color-scheme: light;
   }
 }
+
+/* Answer page, email import and shop orders */
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 42%, transparent);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.answer-brand { max-width: 48rem; margin-inline: auto; padding: calc(16px + env(safe-area-inset-top)) 16px 0; }
+.answer-brand button { min-height: 44px; font-size: 1.5rem; color: var(--accent); cursor: pointer; }
+@media (min-width: 640px) { .answer-brand { padding-inline: 24px; } }
+.answer-list { margin: 34px 0 30px; display: grid; gap: 26px; }
+.answer-list label { display: flex; gap: 12px; margin-bottom: 9px; font-size: 1.125rem; line-height: 1.45; }
+.answer-list label span { flex: none; min-width: 1.1em; color: var(--accent); font-weight: 600; }
+.answer-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 15px; }
+.answer-ready { margin-top: 30px; padding: 20px; border-radius: 7px; background: var(--ok-bg); }
+.answer-read { margin-top: 30px; }
+.answer-read > div { padding: 16px 0; border-top: 1px solid var(--line); }
+.answer-read dt { color: var(--muted); }
+.answer-read dd { margin-top: 5px; font-size: 1.3rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.answer-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+}
+.answer-offer > div { min-width: min(100%, 17rem); }
+.order-message { margin-top: 14px; padding: 16px; border-radius: 7px; background: var(--bg); font-size: 1.0625rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 14px; background: rgb(15 12 8 / 0.55); }
+.sheet { width: min(100%, 40rem); max-height: calc(100dvh - 28px); overflow-y: auto; padding: 24px; border-radius: 9px; background: var(--paper); box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.6); }
+.email-list { margin: 18px 0; border-top: 1px solid var(--line); }
+.email-list li { border-bottom: 1px solid var(--line); }
+.email-list label { display: flex; gap: 12px; padding: 14px 0; cursor: pointer; }
+.email-list input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.email-list li > button { display: grid; gap: 2px; width: 100%; min-height: 48px; padding: 11px 6px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.email-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-top: 4px; font-size: 1.0625rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+@media (hover: hover) { .email-list li > button:hover { background: var(--accent-soft); } }

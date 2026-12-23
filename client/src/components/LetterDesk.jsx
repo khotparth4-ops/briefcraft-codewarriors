@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ClipboardPaste, Mic, MicOff, Upload } from 'lucide-react';
+import { ClipboardPaste, Mail, Mic, MicOff, Upload } from 'lucide-react';
 import { SAMPLE_REQUESTS, CANONICAL_BAKERY_SAMPLE } from '../lib/examples.js';
 import { scanPreflight } from '../lib/preflightRadar.js';
 import { ThreadLayer } from './ThreadLayer.jsx';
@@ -10,12 +10,14 @@ const LENS_OPTIONS = [
   { id: 'creator', label: 'Creator' },
   { id: 'video_editor', label: 'Video' },
   { id: 'designer', label: 'Brand' },
+  { id: 'vendor', label: 'Shop order' },
 ];
 
 const SAMPLE_NAMES = {
   'ex-web': 'Bakery website',
   'ex-creator': 'Creator sponsorship',
   'ex-design': 'Logo and pitch deck',
+  'ex-shop': 'Tailor order',
 };
 
 const quoteList = (items, max = 5) => {
@@ -45,7 +47,7 @@ function buildNotes(radar) {
     {
       kind: 'conflict',
       title: 'Numbers that disagree',
-      empty: 'Two page counts, two deadlines',
+      empty: 'Two page counts, two budgets',
       count: radar.conflicts.length,
       found: radar.conflicts.map((c) => c.split(' vs ').map((x) => `“${x}”`).join(' or ')).join(', '),
       action: 'Ask which one to plan for.',
@@ -111,6 +113,7 @@ export function LetterDesk({
   listening,
   onVoiceToggle,
   onFileChange,
+  onEmailOpen,
   uploadStatus,
   uploadError,
 }) {
@@ -284,6 +287,10 @@ export function LetterDesk({
               <button type="button" onClick={() => fileRef.current?.click()} className="quiet-btn">
                 <Upload className="size-4" aria-hidden="true" />
                 Attach file
+              </button>
+              <button type="button" onClick={onEmailOpen} className="quiet-btn">
+                <Mail className="size-4" aria-hidden="true" />
+                Email
               </button>
             </div>
             <button type="button" disabled={!canSubmit} onClick={submit} title="Ctrl + Enter" className="ink-btn btn-tactile">

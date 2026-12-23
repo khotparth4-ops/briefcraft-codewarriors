@@ -11,6 +11,7 @@ import { assembleBrief } from '../analysis/brief.js';
 import { verifyEvidence, locateQuote } from '../validate/quotes.js';
 import { checkInvariants } from '../validate/invariants.js';
 import { buildQuickCheckAnalysis, findNumericContradictions } from './rulesFallback.js';
+import { addShopPoints, requestLanguage, shopCoverage, shopTerms, shopTrades } from '../trades/index.js';
 import { AppError } from '../errors.js';
 import { aiEnum, aiList, aiString, aiStrings, parseJsonStrict } from './json.js';
 
@@ -169,9 +170,12 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
   const pii = findPii(originalText);
   const maskedRequest = maskText(originalText, pii);
   const suspiciousInstructions = detectPromptInjections(originalText);
-  const riskFlags = findRiskFlags(originalText);
+  const trades = lensInfo.id === 'vendor' ? shopTrades(originalText, 'vendor') : [];
+  const generalFlags = findRiskFlags(originalText);
+  const riskFlags = [...generalFlags, ...shopTerms(originalText, trades, generalFlags)];
   const dateHints = findDateHints(originalText, { today });
   const vagueTerms = findVagueTerms(originalText);
+  const hinglish = requestLanguage(originalText) === 'hinglish';
   const warnings = [];
 
   const maskedSummary = describeMasked(pii);
@@ -333,6 +337,8 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
       }
     }
 
+    if (trades.length > 0) requirements = addShopPoints(requirements, originalText, trades);
+
     // Ensure domain lens critical checks are represented if completely absent
     const lens = getLens(lensInfo.id);
     for (const check of lens.missingChecks) {
@@ -346,7 +352,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
             title: check.title,
             detail: `The request does not state ${check.title.toLowerCase()}.`,
             evidence: [],
-            clarificationNeeded: check.question,
+            clarificationNeeded: (hinglish && check.questionHinglish) || check.question,
             impact: check.impact,
             whyItMatters: check.why,
             flags: [`Added by ${lens.name} lens.`],
@@ -355,7 +361,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
       }
     }
   } else {
-    const quick = buildQuickCheckAnalysis(originalText, lensInfo);
+    const quick = buildQuickCheckAnalysis(originalText, lensInfo, trades);
     projectTitle = quick.projectTitle;
     summary = quick.summary;
     requirements = quick.requirements;
@@ -410,7 +416,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
   }
 
   const readiness = mode === 'quick_check'
-    ? computeStatedReadiness({ text: originalText, lensId: lensInfo.id, contradictions, riskFlags, totalCount: requirements.length })
+    ? computeStatedReadiness({ text: originalText, lensId: lensInfo.id, contradictions, riskFlags, totalCount: requirements.length, extra: shopCoverage(originalText, trades) })
     : computeReadiness({ requirements, contradictions });
   const brief = assembleBrief({ projectTitle, overview: summary, requirements, contradictions, assumptions });
 
@@ -423,6 +429,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
     provider: provider ? provider.name : 'rules',
     model: usedModel,
     lens: lensInfo,
+    shop: lensInfo.id === 'vendor' ? { trades: trades.map((t) => t.name), language: requestLanguage(originalText) } : null,
     originalText,
     maskedCount: pii.length,
     warnings,
