@@ -1,39 +1,16 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CANONICAL_BAKERY_SAMPLE } from '../lib/examples.js';
 import { api } from '../lib/api.js';
 import { LetterDesk } from './LetterDesk.jsx';
 import { ProofCurtain } from './ProofCurtain.jsx';
+import { PenStory } from './PenStory.jsx';
 
-// three.js is only downloaded once the visitor scrolls towards the walkthrough.
-// Fonts come first because the papers on the 3D desk are drawn with them.
-const ScrollDeskStory = lazy(async () => {
-  const [mod] = await Promise.all([
-    import('./ScrollDeskStory.jsx'),
-    ...['20px "Newsreader Variable"', '20px "IBM Plex Sans"', '600 20px "IBM Plex Sans"'].map((f) => document.fonts?.load(f).catch(() => null)),
-  ]);
-  return { default: mod.ScrollDeskStory };
-});
 
 const PROOF = [
   { num: '0', title: 'confirmations without a quote', sub: 'If the words are not in the message, code rejects the claim.' },
   { num: '20 of 20', title: 'evaluation requests handled correctly', sub: 'English, Hindi and Hinglish, with risky terms, festival dates and prompt injections mixed in.' },
   { num: '0 bytes', title: 'of client text kept on our server', sub: 'History stays in your browser. Shared links carry the brief inside the link itself.' },
 ];
-
-function NearViewport({ children, placeholder }) {
-  const ref = useRef(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || typeof IntersectionObserver !== 'function') { setNear(true); return undefined; }
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) { setNear(true); io.disconnect(); }
-    }, { rootMargin: '900px 0px' });
-    io.observe(node);
-    return () => io.disconnect();
-  }, []);
-  return <div ref={ref}>{near ? <Suspense fallback={placeholder}>{children}</Suspense> : placeholder}</div>;
-}
 
 export function LandingView({ text, setText, domain, setDomain, onSubmit, error, isSubmitting }) {
   const [listening, setListening] = useState(false);
@@ -124,12 +101,12 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
 
   return (
     <main>
-      <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-4 px-3 pb-9 pt-9 sm:px-6 sm:pb-11 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-end">
+      <div className="scene"><div className="hero-top"><div className="mx-auto grid max-w-6xl gap-x-12 gap-y-4 px-3 pb-9 pt-9 sm:px-6 sm:pb-11 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-end">
         <h1 className="font-display hero-title">Understand everything before you build anything.</h1>
         <p className="max-w-[46ch] text-base leading-relaxed lg:pb-1.5" style={{ color: 'var(--muted)' }}>
           Paste a messy client message. BriefCraft marks what is agreed, what is vague and what is missing, using their exact words.
         </p>
-      </div>
+      </div></div>
 
       <LetterDesk
         textareaRef={textareaRef}
@@ -147,11 +124,12 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         uploadError={uploadError}
       />
 
+      </div>
+
       <ProofCurtain onTryExample={() => focusComposer(CANONICAL_BAKERY_SAMPLE, 'web_dev')} />
 
-      <NearViewport placeholder={<div className="desk-story-height" style={{ backgroundColor: '#100b08' }} />}>
-        <ScrollDeskStory onFocusComposer={() => focusComposer()} />
-      </NearViewport>
+
+      <PenStory onFocusComposer={() => focusComposer()} />
 
       <section id="proof" aria-labelledby="proof-heading" className="mx-auto max-w-6xl px-3 py-20 sm:px-6 sm:py-28">
         <h2 id="proof-heading" className="font-display max-w-[19ch] text-4xl leading-[1.04] sm:text-[3.4rem]">

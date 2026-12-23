@@ -142,7 +142,7 @@ export function Header({
           <button
             type="button"
             onClick={() => onSetTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Switch to light editorial theme' : 'Switch to dark walnut theme'}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             className="btn-tactile inline-flex size-11 shrink-0 items-center justify-center rounded-full border sm:hidden"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--accent)' }}
           >
@@ -153,7 +153,7 @@ export function Header({
           <div className="theme-pill hidden sm:inline-flex" role="group" aria-label="Color theme">
             <button
               type="button"
-              aria-label="Light editorial theme"
+              aria-label="Light theme"
               aria-pressed={theme === 'light'}
               onClick={() => onSetTheme('light')}
             >
@@ -161,7 +161,7 @@ export function Header({
             </button>
             <button
               type="button"
-              aria-label="Dark walnut desk theme"
+              aria-label="Dark theme"
               aria-pressed={theme === 'dark'}
               onClick={() => onSetTheme('dark')}
             >
