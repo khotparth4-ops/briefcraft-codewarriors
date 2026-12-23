@@ -137,11 +137,14 @@ export function ScrollDeskStory() {
       return undefined;
     }
 
-    const width = Math.max(280, host.clientWidth);
-    const height = Math.max(280, host.clientHeight);
+    const width = Math.max(240, host.clientWidth);
+    const height = Math.max(240, host.clientHeight);
     renderer.setClearColor(0x140f0b, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.display = 'block';
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.innerHTML = '';
@@ -309,13 +312,15 @@ export function ScrollDeskStory() {
 
     const onResize = () => {
       if (!host) return;
-      const w = Math.max(280, host.clientWidth);
-      const h = Math.max(280, host.clientHeight);
+      const w = Math.max(240, host.clientWidth);
+      const h = Math.max(240, host.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
     };
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
+    ro?.observe(host);
 
     const targetPos = new THREE.Vector3(...CHAPTERS[0].camPos);
     const targetLook = new THREE.Vector3(...CHAPTERS[0].camLook);
@@ -383,6 +388,7 @@ export function ScrollDeskStory() {
       visible = false;
       cancelAnimationFrame(rafId);
       visIo.disconnect();
+      ro?.disconnect();
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointermove', onPointer);
       scene.traverse((obj) => {
@@ -403,7 +409,7 @@ export function ScrollDeskStory() {
       ref={sectionRef}
       id="desk-story"
       aria-labelledby="desk-story-heading"
-      className="relative mt-16 py-14 text-[#f3eadb]"
+      className="relative mt-16 overflow-x-clip py-14 text-[#f3eadb]"
       style={{ backgroundColor: '#140f0b' }}
     >
       {/* Top & bottom brass framing hairlines */}
@@ -423,7 +429,7 @@ export function ScrollDeskStory() {
         {/* Sticky 3D Stage (left) + Scrolling Editorial Chapters (right) */}
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
           {/* Sticky 3D Walnut Stage */}
-          <div className="lg:sticky lg:top-24">
+          <div className="min-w-0 lg:sticky lg:top-24">
             <div className="overflow-hidden rounded-2xl border" style={{ borderColor: '#3d3126', backgroundColor: '#1a140f' }}>
               {fallbackReason ? (
                 <div className="p-6 sm:p-8">
@@ -472,7 +478,7 @@ export function ScrollDeskStory() {
           </div>
 
           {/* Scrolling Narrative Cards ("Anatomy of a Verification") */}
-          <ol className="space-y-4 lg:space-y-6">
+          <ol className="min-w-0 space-y-4 lg:space-y-6">
             {CHAPTERS.map((ch, idx) => {
               const isAct = idx === activeChapter;
               return (

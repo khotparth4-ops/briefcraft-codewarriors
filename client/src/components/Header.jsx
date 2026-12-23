@@ -46,15 +46,15 @@ export function Header({
       className="no-print sticky top-0 z-30"
       style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 94%, transparent)', backdropFilter: 'blur(10px)' }}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={onGoHome}
-            className="btn-tactile flex min-h-11 items-center gap-2 rounded-lg px-1 text-left"
+            className="btn-tactile flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-left sm:gap-2"
           >
-            <FileCheck2 className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <span className="font-display text-xl font-normal sm:text-2xl">BriefReady</span>
+            <FileCheck2 className="size-4 shrink-0 sm:size-5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <span className="font-display text-lg font-normal sm:text-2xl">BriefReady</span>
           </button>
 
           <span
@@ -85,7 +85,7 @@ export function Header({
             type="button"
             onClick={onOpenHistory}
             aria-label="Open history drawer"
-            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium sm:px-3"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1 rounded-lg border px-2 text-sm font-medium sm:gap-1.5 sm:px-3"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
             <History className="size-4" aria-hidden="true" />
