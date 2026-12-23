@@ -43,8 +43,7 @@ export function ReadinessNeedleGauge({
 
   return (
     <div
-      className="flex shrink-0 flex-col items-center rounded-xl border px-4 py-3"
-      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+      className="flex shrink-0 flex-col items-center"
     >
       <svg
         viewBox="0 0 148 88"

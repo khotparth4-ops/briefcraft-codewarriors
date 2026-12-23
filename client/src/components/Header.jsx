@@ -72,7 +72,7 @@ export function Header({
             className="btn-tactile flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-left sm:gap-2"
           >
             <FileCheck2 className="size-4 shrink-0 sm:size-5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <span className="font-display text-lg font-normal sm:text-2xl">BriefReady</span>
+            <span className="font-display text-xl font-normal sm:text-[1.7rem]">BriefReady</span>
           </button>
 
           <span
@@ -89,14 +89,6 @@ export function Header({
             <span className="sr-only sm:hidden">{isLive ? 'Live AI mode' : 'Quick Check mode'}</span>
           </span>
 
-          {!user && (
-            <span
-              className="font-mono-code hidden rounded-full border px-2 py-0.5 text-[10px] lg:inline-flex"
-              style={{ borderColor: 'var(--line)', color: 'var(--faint)', backgroundColor: 'var(--paper)' }}
-            >
-              Guest
-            </span>
-          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

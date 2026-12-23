@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, LampDesk, Search, X, ArrowUp, SkipForward } from 'lucide-react';
+import { Eye, LampDesk, Search, X } from 'lucide-react';
 import * as THREE from 'three';
+import walnutUrl from '../assets/walnut.webp';
 
 const CHAPTERS = [
   {
@@ -10,7 +11,7 @@ const CHAPTERS = [
     num: '01',
     label: 'Request',
     title: 'The request, as it arrived.',
-    body: 'A client message lands on the desk verbatim. Stated requirements, vague wording, and conflicts are marked in place so every downstream decision traces back here.',
+    body: 'The client’s message lands on the desk word for word. Everything that follows traces back to this sheet.',
   },
   {
     from: 0.18,
@@ -19,7 +20,7 @@ const CHAPTERS = [
     num: '02',
     label: 'Mask',
     title: 'Contact details are masked first.',
-    body: 'A gold scan sweeps the page. Charcoal strips stamped EMAIL_1 and PHONE_1 cover private contact info before any text reaches the AI, leaving budgets intact.',
+    body: 'Dark strips cover the email and phone number before any text reaches the AI. The budget stays readable.',
   },
   {
     from: 0.36,
@@ -28,7 +29,7 @@ const CHAPTERS = [
     num: '03',
     label: 'Verify',
     title: 'No quote, no confirmation.',
-    body: 'Quoted items lift off as verified index cards linked by gold filaments. An unquoted claim drops into the leather tray and gets stamped NOT FOUND.',
+    body: 'Each confirmed card stays threaded to the exact words it came from. A claim with no matching words goes in the tray.',
   },
   {
     from: 0.58,
@@ -37,7 +38,7 @@ const CHAPTERS = [
     num: '04',
     label: 'Check',
     title: 'Contradictions stay open.',
-    body: '“4-page site” and “8 pages total” cannot both hold. A crimson pin drops between them with taut cords so BriefReady holds both open for the client.',
+    body: '“4-page site” and “8 pages total” cannot both be true. BriefReady pins them side by side and leaves the choice to the client.',
   },
   {
     from: 0.78,
@@ -46,7 +47,7 @@ const CHAPTERS = [
     num: '05',
     label: 'Brief',
     title: 'A brief you can actually send.',
-    body: 'The final folio carries confirmed facts only. Open items stay marked TO BE CONFIRMED, and the readiness score updates honestly from 14 to 46.',
+    body: 'Only confirmed facts go in. Everything else is marked to be confirmed, so nobody mistakes a guess for a promise.',
     cta: 'Try it on your request',
   },
 ];
@@ -54,35 +55,35 @@ const CHAPTERS = [
 const INSPECT_CARDS = [
   {
     id: 'form',
-    badge: 'EXACT MATCH · CHAR 110–129',
+    badge: 'Exact match',
     kind: 'confirmed',
     quote: 'WhatsApp order form',
     note: 'Found verbatim in the client message. Locked into the Deliverables Checklist and Final Brief.',
   },
   {
     id: 'budget',
-    badge: 'EXACT MATCH · CHAR 185–208',
+    badge: 'Exact match',
     kind: 'confirmed',
     quote: 'Budget around Rs 60,000',
     note: 'Preserved untouched during PII masking and verified verbatim on the original request.',
   },
   {
     id: 'seo',
-    badge: 'NOT FOUND · DOWNGRADED',
+    badge: 'Not found',
     kind: 'needs_review',
     quote: 'SEO optimization',
     note: 'No exact quote exists in the client message. Stamped NOT FOUND in the review tray and excluded from the brief.',
   },
   {
     id: 'conflictA',
-    badge: 'CONFLICT SIDE A · CHAR 96–107',
+    badge: 'Conflict, first side',
     kind: 'conflict',
     quote: '4-page site',
     note: 'Clashes directly with “8 pages total”. Held open so you confirm the real count with the client.',
   },
   {
     id: 'conflictB',
-    badge: 'CONFLICT SIDE B · CHAR 152–165',
+    badge: 'Conflict, second side',
     kind: 'conflict',
     quote: '8 pages total',
     note: 'Clashes directly with “4-page site”. BriefReady never guesses or averages conflicting requirements.',
@@ -354,7 +355,7 @@ function makeRulerTopTexture(aniso) {
     const tickH = isCm ? 24 : isHalf ? 15 : 9;
     ctx.fillRect(x, 0, isCm ? 2 : 1, tickH);
     if (isCm) {
-      ctx.font = '600 13px monospace';
+      ctx.font = '600 13px "IBM Plex Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(String(i / 10), x, 42);
     }
@@ -383,10 +384,11 @@ function addPaperGrain(ctx, w, h, seed) {
  */
 function buildRequestTextureAndMetrics(aniso) {
   const c = document.createElement('canvas');
-  c.width = REQ_TEX_W;
-  c.height = REQ_TEX_H;
+  c.width = REQ_TEX_W * 2;
+  c.height = REQ_TEX_H * 2;
   const ctx = c.getContext('2d');
   if (!ctx) return { texture: null, emailStrip: null, phoneStrip: null };
+  ctx.scale(2, 2);
 
   ctx.fillStyle = '#efe7d6';
   ctx.fillRect(0, 0, REQ_TEX_W, REQ_TEX_H);
@@ -395,14 +397,14 @@ function buildRequestTextureAndMetrics(aniso) {
   ctx.lineWidth = 6;
   ctx.strokeRect(10, 10, REQ_TEX_W - 20, REQ_TEX_H - 20);
 
-  ctx.fillStyle = '#7e5210';
-  ctx.font = '600 18px monospace';
-  ctx.fillText('CRUMB & CO  ·  CLIENT REQUEST (VERBATIM)', 42, 58);
+  ctx.fillStyle = '#5e3a06';
+  ctx.font = '600 18px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Crumb & Co, as sent', 42, 58);
   ctx.fillStyle = '#c8baa2';
   ctx.fillRect(42, 74, REQ_TEX_W - 84, 2);
 
   const drawMeasuredLine = (segments, startX, baselineY) => {
-    ctx.font = '25px Georgia, serif';
+    ctx.font = '500 28px "Newsreader Variable", Georgia, serif';
     let x = startX;
     for (const seg of segments) {
       const w = ctx.measureText(seg.text).width;
@@ -414,7 +416,7 @@ function buildRequestTextureAndMetrics(aniso) {
           ctx.fillRect(x - 4, baselineY + 6, w + 8, 2.5);
         }
       }
-      ctx.fillStyle = '#1b1712';
+      ctx.fillStyle = '#0d0a07';
       ctx.fillText(seg.text, x, baselineY);
       x += w;
     }
@@ -442,14 +444,14 @@ function buildRequestTextureAndMetrics(aniso) {
     { text: 'Budget: Rs 60,000', bg: '#d0e6cb', line: '#1f6b2a' },
   ], 44, 272);
 
-  ctx.font = '22px monospace';
+  ctx.font = '23px "IBM Plex Sans", sans-serif';
   const emailLabel = 'Email:';
   const emailVal = 'ananya@crumbco.in';
   const phoneLabel = 'Phone:';
   const phoneVal = '+91 98220 44556';
   const valStartPx = 154;
 
-  ctx.fillStyle = '#4a4136';
+  ctx.fillStyle = '#2f281f';
   ctx.fillText(emailLabel, 44, 360);
   ctx.fillText(emailVal, valStartPx, 360);
   ctx.fillText(phoneLabel, 44, 418);
@@ -459,7 +461,7 @@ function buildRequestTextureAndMetrics(aniso) {
   const phoneWidthPx = ctx.measureText(phoneVal).width;
 
   ctx.fillStyle = '#9e261b';
-  ctx.font = '20px sans-serif';
+  ctx.font = '20px "IBM Plex Sans", sans-serif';
   ctx.fillText('Terms: “unlimited revisions & payment after launch”', 44, 488);
 
   const pxToStrip = (startPx, widthPx, baselineY) => {
@@ -485,17 +487,18 @@ function buildRequestTextureAndMetrics(aniso) {
 
 function makeStripTexture(label, aniso) {
   const c = document.createElement('canvas');
-  c.width = 360;
-  c.height = 68;
+  c.width = 720;
+  c.height = 136;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(2, 2);
   ctx.fillStyle = '#191410';
   ctx.fillRect(0, 0, 360, 68);
   ctx.strokeStyle = '#c59d52';
   ctx.lineWidth = 3;
   ctx.strokeRect(4, 4, 352, 60);
   ctx.fillStyle = '#e6be70';
-  ctx.font = '600 26px monospace';
+  ctx.font = '600 26px "IBM Plex Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, 180, 35);
@@ -509,10 +512,11 @@ function makeStripTexture(label, aniso) {
 
 function makeIndexCardTexture({ tag, quote, sub, accent, bg }, aniso) {
   const c = document.createElement('canvas');
-  c.width = 440;
-  c.height = 248;
+  c.width = 880;
+  c.height = 496;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(2, 2);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 440, 248);
   addPaperGrain(ctx, 440, 248, 303);
@@ -521,13 +525,13 @@ function makeIndexCardTexture({ tag, quote, sub, accent, bg }, aniso) {
   ctx.strokeRect(4, 4, 432, 240);
   ctx.fillStyle = accent;
   ctx.fillRect(0, 0, 440, 14);
-  ctx.font = '600 18px monospace';
+  ctx.font = '600 18px "IBM Plex Sans", sans-serif';
   ctx.fillText(tag, 26, 56);
-  ctx.fillStyle = '#191511';
-  ctx.font = '32px Georgia, serif';
+  ctx.fillStyle = '#0d0a07';
+  ctx.font = '500 34px "Newsreader Variable", Georgia, serif';
   ctx.fillText(quote, 26, 126);
-  ctx.fillStyle = '#4a4136';
-  ctx.font = '20px sans-serif';
+  ctx.fillStyle = '#2f281f';
+  ctx.font = '20px "IBM Plex Sans", sans-serif';
   ctx.fillText(sub, 26, 190);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -538,6 +542,7 @@ function makeIndexCardTexture({ tag, quote, sub, accent, bg }, aniso) {
 function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = '#f2ebdc';
   ctx.fillRect(0, 0, 640, 480);
   addPaperGrain(ctx, 640, 480, 909);
@@ -547,11 +552,11 @@ function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#7e5210';
-  ctx.font = '600 17px monospace';
-  ctx.fillText('FINAL BRIEF · ZERO ASSUMPTIONS', 36, 56);
-  ctx.fillStyle = '#191511';
-  ctx.font = '32px Georgia, serif';
+  ctx.fillStyle = '#5e3a06';
+  ctx.font = '600 17px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Final brief', 36, 56);
+  ctx.fillStyle = '#0d0a07';
+  ctx.font = '500 34px "Newsreader Variable", Georgia, serif';
   ctx.fillText('Crumb & Co Website', 36, 102);
 
   // Centered Readiness box
@@ -561,11 +566,11 @@ function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
   ctx.lineWidth = 2;
   ctx.strokeRect(452, 32, 152, 76);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#7e5210';
-  ctx.font = '600 13px monospace';
-  ctx.fillText('READINESS', 528, 56);
-  ctx.fillStyle = '#191511';
-  ctx.font = '600 30px monospace';
+  ctx.fillStyle = '#5e3a06';
+  ctx.font = '600 13px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Readiness', 528, 56);
+  ctx.fillStyle = '#0d0a07';
+  ctx.font = '600 30px "IBM Plex Sans", sans-serif';
   ctx.fillText(`${scoreValue}/100`, 528, 94);
   ctx.textAlign = 'left';
 
@@ -573,18 +578,18 @@ function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
   ctx.fillRect(36, 128, 568, 2);
 
   ctx.fillStyle = '#1d6928';
-  ctx.font = '600 17px monospace';
-  ctx.fillText('CONFIRMED SCOPE', 36, 168);
-  ctx.fillStyle = '#191511';
-  ctx.font = '22px sans-serif';
+  ctx.font = '600 17px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Confirmed', 36, 168);
+  ctx.fillStyle = '#0d0a07';
+  ctx.font = '22px "IBM Plex Sans", sans-serif';
   ctx.fillText('✓  WhatsApp order form', 36, 206);
   ctx.fillText('✓  Budget around Rs 60,000', 36, 242);
 
   ctx.fillStyle = '#993d0d';
-  ctx.font = '600 17px monospace';
-  ctx.fillText('OPEN / PENDING', 36, 304);
-  ctx.fillStyle = '#4a4136';
-  ctx.font = '21px sans-serif';
+  ctx.font = '600 17px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Still open', 36, 304);
+  ctx.fillStyle = '#2f281f';
+  ctx.font = '21px "IBM Plex Sans", sans-serif';
   ctx.fillText('Page count (4 vs 8)', 36, 344);
   ctx.fillText('Launch date (Diwali)', 36, 386);
   ctx.fillText('Design direction', 36, 428);
@@ -601,8 +606,8 @@ function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
       ctx.fillRect(366, y - 22, 232, 32);
       ctx.strokeRect(366, y - 22, 232, 32);
       ctx.fillStyle = '#993d0d';
-      ctx.font = '700 15px monospace';
-      ctx.fillText('TO BE CONFIRMED', 482, y - 5);
+      ctx.font = '700 15px "IBM Plex Sans", sans-serif';
+      ctx.fillText('To be confirmed', 482, y - 5);
     };
     stamp(344);
     stamp(386);
@@ -637,7 +642,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
   };
 
   const skipWalkthrough = () => {
-    const target = document.getElementById('proof-band-heading');
+    const target = document.getElementById('proof');
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -671,14 +676,14 @@ export function ScrollDeskStory({ onFocusComposer }) {
     let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x100b08, 1);
-    renderer.toneMapping = THREE.AgXToneMapping;
-    renderer.toneMappingExposure = 0.86;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x100b08, 0.044);
+    scene.fog = new THREE.FogExp2(0x100b08, 0.03);
 
     // Custom dark warm-studio environment map (rich brass glints without milky washout)
     const envRT = buildStudioEnvironment(renderer);
@@ -695,23 +700,34 @@ export function ScrollDeskStory({ onFocusComposer }) {
     rimLight.position.set(4.2, 3.8, -4.5);
     scene.add(rimLight);
 
-    const lampSpot = new THREE.SpotLight(0xffcfa0, 24, 15, Math.PI / 3.0, 0.78, 1.75);
-    lampSpot.position.set(-3.05, 3.35, -1.35);
-    lampSpot.target.position.set(0.25, 0.0, 0.15);
+    const lampSpot = new THREE.SpotLight(0xffd9b0, 24, 15, Math.PI / 2.7, 0.85, 1.55);
+    lampSpot.position.set(-2.1, 3.5, -1.9);
+    lampSpot.target.position.set(0.7, 0.0, 0.3);
     lampSpot.castShadow = true;
     lampSpot.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
     lampSpot.shadow.radius = 4.5;
     lampSpot.shadow.bias = -0.00015;
     lampSpot.shadow.normalBias = 0.015;
     lampSpot.shadow.focus = 0.85;
-    lampSpot.shadow.intensity = 0.72;
+    lampSpot.shadow.intensity = 0.62;
     scene.add(lampSpot, lampSpot.target);
 
+    // Soft window light from the front right, so cards facing the reader are never lit from behind only.
+    const fill = new THREE.DirectionalLight(0xfff1dc, 0.9);
+    fill.position.set(3.4, 5.5, 5.2);
+    scene.add(fill);
+
     const bulbLight = new THREE.PointLight(0xffc87a, 3.5, 5.5, 2);
-    bulbLight.position.set(-2.25, 2.02, -1.3);
+    bulbLight.position.set(-0.43, 1.2, -1.38);
     scene.add(bulbLight);
 
     const walnutMaps = makeWalnutTextures(maxAniso);
+    // The same walnut as the page's own desk, so the walkthrough reads as one surface.
+    const walnutPhoto = new THREE.TextureLoader().load(walnutUrl);
+    walnutPhoto.colorSpace = THREE.SRGBColorSpace;
+    walnutPhoto.anisotropy = maxAniso;
+    walnutMaps.map?.dispose();
+    walnutMaps.map = walnutPhoto;
     const leatherBump = makeLeatherBumpTexture(maxAniso);
     const contactShadowTex = makeRoundedShadowTexture();
     const dustSpriteTex = makeDustSpriteTexture();
@@ -743,17 +759,18 @@ export function ScrollDeskStory({ onFocusComposer }) {
     scene.add(desk);
     freezeStatic(desk);
 
-    // Rich espresso pebble-grain leather blotter with soft sheen
+    // Green baize pad with a leather edge; smaller than the desk so the walnut shows around it
     const blotter = new THREE.Mesh(
-      new THREE.BoxGeometry(8.8, 0.025, 4.8),
+      new THREE.BoxGeometry(6.9, 0.025, 3.9),
       new THREE.MeshPhysicalMaterial({
-        color: 0x1a130f,
+        color: 0x2f4a3b,
         bumpMap: leatherBump,
-        bumpScale: 0.007,
-        roughness: 0.78,
-        sheen: 0.28,
-        sheenRoughness: 0.7,
-        sheenColor: new THREE.Color(0x5e4230),
+        bumpScale: 0.004,
+        roughness: 0.96,
+        envMapIntensity: 0.25,
+        sheen: 0.5,
+        sheenRoughness: 0.85,
+        sheenColor: new THREE.Color(0x6f9a7c),
       }),
     );
     blotter.position.set(0.45, 0.012, 0.2);
@@ -771,14 +788,14 @@ export function ScrollDeskStory({ onFocusComposer }) {
     });
 
     const blotterTrim = new THREE.Group();
-    const trimN = new THREE.Mesh(new THREE.BoxGeometry(8.66, 0.008, 0.024), brassMat);
-    trimN.position.set(0.45, 0.026, -2.14);
+    const trimN = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.008, 0.03), brassMat);
+    trimN.position.set(0.45, 0.026, -1.7);
     const trimS = trimN.clone();
-    trimS.position.z = 2.54;
-    const trimW = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.008, 4.7), brassMat);
-    trimW.position.set(-3.87, 0.026, 0.2);
+    trimS.position.z = 2.1;
+    const trimW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 3.8), brassMat);
+    trimW.position.set(-2.95, 0.026, 0.2);
     const trimE = trimW.clone();
-    trimE.position.x = 4.77;
+    trimE.position.x = 3.85;
     blotterTrim.add(trimN, trimS, trimW, trimE);
     blotterTrim.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
     scene.add(blotterTrim);
@@ -798,7 +815,8 @@ export function ScrollDeskStory({ onFocusComposer }) {
     ruler.position.set(0.15, 0.028, 2.2);
     ruler.castShadow = true;
     ruler.receiveShadow = true;
-    scene.add(ruler);
+    // The page's chapter ruler sits in this spot, so the 3D one only shows on phones.
+    if (isMobile) scene.add(ruler);
     freezeStatic(ruler);
 
     // Turned Brass Banker's Lamp (LatheGeometry stepped base + TubeGeometry swan-neck arm + cased emerald shade)
@@ -861,6 +879,8 @@ export function ScrollDeskStory({ onFocusComposer }) {
     bulb.position.set(-2.25, 2.13, -1.30);
 
     lampGroup.add(base, stem, collar, arm, shade, shadeCap, bulb);
+    lampGroup.position.set(0.92, 0, -0.62);
+    lampGroup.scale.setScalar(0.6);
     scene.add(lampGroup);
     freezeStatic(lampGroup);
 
@@ -880,6 +900,88 @@ export function ScrollDeskStory({ onFocusComposer }) {
       scene.add(mesh);
       return { mesh, mat, baseOpacity };
     };
+
+    // ---- Desk objects that belong to this story: the thread itself, tea, and a pen ----
+    const lathe = (pts, mat, seg = 40) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg), mat);
+    const props = new THREE.Group();
+
+    // Spool of brass thread, with a loose end that runs to the client's letter
+    const beech = new THREE.MeshPhysicalMaterial({ color: 0xb98550, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 });
+    const windCanvas = document.createElement('canvas');
+    windCanvas.width = 8;
+    windCanvas.height = 256;
+    const wctx = windCanvas.getContext('2d');
+    for (let y = 0; y < 256; y += 8) {
+      const g = wctx.createLinearGradient(0, y, 0, y + 8);
+      g.addColorStop(0, '#6e4c17');
+      g.addColorStop(0.45, '#f2d088');
+      g.addColorStop(1, '#8a6322');
+      wctx.fillStyle = g;
+      wctx.fillRect(0, y, 8, 8);
+    }
+    const windTex = new THREE.CanvasTexture(windCanvas);
+    windTex.colorSpace = THREE.SRGBColorSpace;
+    windTex.anisotropy = maxAniso;
+    const threadMat = new THREE.MeshPhysicalMaterial({ map: windTex, roughness: 0.38, metalness: 0.45, sheen: 0.4, sheenColor: new THREE.Color(0xffe2a0) });
+    const spool = new THREE.Group();
+    spool.add(
+      lathe([[0, 0], [0.3, 0], [0.32, 0.025], [0.32, 0.075], [0.28, 0.1], [0.12, 0.14], [0.12, 0.62], [0.28, 0.66], [0.32, 0.685], [0.32, 0.735], [0.3, 0.76], [0.075, 0.76], [0.07, 0.7], [0, 0.7]], beech),
+      lathe([[0.13, 0.12], [0.235, 0.135], [0.262, 0.2], [0.268, 0.38], [0.262, 0.56], [0.235, 0.625], [0.13, 0.64]], threadMat),
+    );
+    spool.scale.setScalar(0.78);
+    spool.position.set(2.5, 0.02, -1.0);
+    props.add(spool);
+    const loose = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        [2.34, 0.26, -0.86], [2.3, 0.06, -0.62], [2.05, 0.034, -0.36], [2.18, 0.034, -0.02], [1.86, 0.034, 0.2], [1.62, 0.034, -0.06], [1.5, 0.05, -0.2],
+      ].map((v) => new THREE.Vector3(...v))), 90, 0.0105, 7, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2b75e, roughness: 0.4, metalness: 0.4 }),
+    );
+    props.add(loose);
+
+    // Cutting chai: fluted glass, tea and a lip of foam
+    const teaMat = new THREE.MeshPhysicalMaterial({ color: 0xa8632c, roughness: 0.35, clearcoat: 0.6 });
+    const foamMat = new THREE.MeshStandardMaterial({ color: 0xd9a672, roughness: 0.8 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xfff4e4, transparent: true, opacity: 0.26, roughness: 0.05, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 3.2 });
+    const chai = new THREE.Group();
+    const tea = lathe([[0, 0.05], [0.185, 0.05], [0.2, 0.2], [0.222, 0.44], [0, 0.44]], teaMat);
+    const foam = lathe([[0, 0.452], [0.2, 0.452], [0.222, 0.44]], foamMat);
+    const glass = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.205, 0.03], [0.222, 0.2], [0.25, 0.56], [0.242, 0.57]].map(([x, y]) => new THREE.Vector2(x, y)), 48), glassMat);
+    const gp = glass.geometry.attributes.position;
+    for (let i = 0; i < gp.count; i += 1) {
+      const a = Math.atan2(gp.getZ(i), gp.getX(i));
+      const flute = gp.getY(i) < 0.4 ? 1 + 0.035 * Math.cos(a * 12) : 1;
+      gp.setX(i, gp.getX(i) * flute);
+      gp.setZ(i, gp.getZ(i) * flute);
+    }
+    glass.geometry.computeVertexNormals();
+    chai.add(tea, foam, glass);
+    chai.scale.setScalar(1.05);
+    chai.position.set(1.28, 0.02, -1.28);
+    props.add(chai);
+
+    // Fountain pen resting below the letter
+    const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x5b1620, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.6 });
+    const pen = new THREE.Group();
+    pen.add(
+      lathe([[0, -0.98], [0.04, -0.96], [0.062, -0.86], [0.068, -0.3], [0.068, 0]], lacquer, 28),
+      lathe([[0.071, 0], [0.074, 0.01], [0.074, 0.05], [0.071, 0.06]], brassMat, 28),
+      lathe([[0.066, 0.06], [0.06, 0.3], [0.046, 0.46]], lacquer, 28),
+      lathe([[0.048, 0.46], [0.048, 0.49], [0.034, 0.5], [0.026, 0.6], [0, 0.76]], brassMat, 20),
+    );
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.52, 0.014), brassMat);
+    clip.position.set(0, -0.62, 0.075);
+    pen.add(clip);
+    pen.rotation.set(0, 0, Math.PI / 2 + 0.0);
+    const penRig = new THREE.Group();
+    penRig.add(pen);
+    penRig.rotation.y = 0.16;
+    penRig.position.set(0.35, 0.098, 1.62);
+    props.add(penRig);
+
+    props.traverse((o) => { if (o.isMesh) { o.castShadow = o.material !== glassMat; o.receiveShadow = true; } });
+    scene.add(props);
+    freezeStatic(props);
 
     // Deep-espresso pebble-leather Review Tray (x ∈ [1.50, 3.26], z ∈ [0.34, 1.50])
     const trayGroup = new THREE.Group();
@@ -907,6 +1009,12 @@ export function ScrollDeskStory({ onFocusComposer }) {
     scene.add(trayGroup);
     freezeStatic(trayGroup);
 
+    for (const [x, z, w, d, o] of [[2.54, -0.97, 0.76, 0.76, 0.5], [1.31, -1.25, 0.76, 0.76, 0.5], [0.42, 1.66, 2.1, 0.32, 0.4]]) {
+      const c = makeContactShadow(w, d, o);
+      c.mesh.position.set(x, 0.0262, z);
+      freezeStatic(c.mesh);
+    }
+
     const trayShadow = makeContactShadow(1.92, 1.32, 0.36);
     trayShadow.mesh.position.set(TRAY_X, 0.026, TRAY_Z);
     freezeStatic(trayShadow.mesh);
@@ -915,7 +1023,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const reqAssets = buildRequestTextureAndMetrics(maxAniso);
     const reqPaper = new THREE.Mesh(
       new THREE.BoxGeometry(PAPER_W, 0.024, PAPER_D),
-      new THREE.MeshStandardMaterial({ map: reqAssets.texture, roughness: 0.72, metalness: 0.0 }),
+      new THREE.MeshLambertMaterial({ map: reqAssets.texture, color: 0xe9e4dc }),
     );
     reqPaper.castShadow = true;
     reqPaper.receiveShadow = true;
@@ -957,11 +1065,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const makeCard = (cardId, cfg) => {
       const m = new THREE.Mesh(
         new THREE.BoxGeometry(1.34, 0.024, 0.76),
-        new THREE.MeshStandardMaterial({
-          map: makeIndexCardTexture(cfg, maxAniso),
-          roughness: 0.68,
-          metalness: 0.0,
-        }),
+        new THREE.MeshLambertMaterial({ map: makeIndexCardTexture(cfg, maxAniso), color: 0xe2ddd6 }),
       );
       m.castShadow = true;
       m.receiveShadow = true;
@@ -971,11 +1075,11 @@ export function ScrollDeskStory({ onFocusComposer }) {
       return m;
     };
 
-    const cardForm = makeCard('form', { tag: 'CONFIRMED · OFFSET 110–129', quote: 'WhatsApp order form', sub: 'Locked into Deliverables', accent: '#1d6928', bg: '#e6f0e3' });
-    const cardBudget = makeCard('budget', { tag: 'CONFIRMED · OFFSET 185–208', quote: 'Budget: Rs 60,000', sub: 'Preserved during masking', accent: '#1d6928', bg: '#e6f0e3' });
-    const cardSeo = makeCard('seo', { tag: 'NO QUOTE FOUND', quote: 'SEO optimization', sub: 'Set aside in review tray', accent: '#6c2d96', bg: '#eee5f4' });
-    const cardConfA = makeCard('conflictA', { tag: 'CONFLICT SIDE A', quote: '4-page site', sub: 'Clashes with 8 pages', accent: '#9e261b', bg: '#f2e0dc' });
-    const cardConfB = makeCard('conflictB', { tag: 'CONFLICT SIDE B', quote: '8 pages total', sub: 'Clashes with 4 pages', accent: '#9e261b', bg: '#f2e0dc' });
+    const cardForm = makeCard('form', { tag: 'Confirmed', quote: 'WhatsApp order form', sub: 'Locked into Deliverables', accent: '#1d6928', bg: '#e6f0e3' });
+    const cardBudget = makeCard('budget', { tag: 'Confirmed', quote: 'Budget: Rs 60,000', sub: 'Preserved during masking', accent: '#1d6928', bg: '#e6f0e3' });
+    const cardSeo = makeCard('seo', { tag: 'No quote found', quote: 'SEO optimization', sub: 'Set aside in review tray', accent: '#6c2d96', bg: '#eee5f4' });
+    const cardConfA = makeCard('conflictA', { tag: 'Conflict', quote: '4-page site', sub: 'Clashes with 8 pages', accent: '#9e261b', bg: '#f2e0dc' });
+    const cardConfB = makeCard('conflictB', { tag: 'Conflict', quote: '8 pages total', sub: 'Clashes with 4 pages', accent: '#9e261b', bg: '#f2e0dc' });
 
     const shForm = makeContactShadow(1.44, 0.84, 0.22);
     const shBudget = makeContactShadow(1.44, 0.84, 0.22);
@@ -1034,8 +1138,8 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
     // Final Brief Folio — enters from BACK-LEFT above the desk (never touches trayGroup!)
     const briefCanvas = document.createElement('canvas');
-    briefCanvas.width = 640;
-    briefCanvas.height = 480;
+    briefCanvas.width = 1280;
+    briefCanvas.height = 960;
     let lastBriefKey = '';
     drawBriefTexture(briefCanvas, 14, 0);
     const briefTex = new THREE.CanvasTexture(briefCanvas);
@@ -1043,7 +1147,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     briefTex.anisotropy = maxAniso;
     const briefFolio = new THREE.Mesh(
       new THREE.BoxGeometry(2.42, 0.04, 1.82),
-      new THREE.MeshStandardMaterial({ map: briefTex, roughness: 0.7, metalness: 0.0 }),
+      new THREE.MeshLambertMaterial({ map: briefTex, color: 0xe9e4dc }),
     );
     briefFolio.castShadow = true;
     briefFolio.receiveShadow = true;
@@ -1164,15 +1268,17 @@ export function ScrollDeskStory({ onFocusComposer }) {
     };
 
     const applyTimeline = (p, t, dt) => {
+      const narrow = aspect < 0.95; // phones: cards sit closer in and a little smaller
       // Smooth tungsten warm-up / cool-down with dramatic Lamp off darkness
-      lampSpot.intensity = lerp(0, 28, lampAmt);
-      bulbLight.intensity = lerp(0, 4.0, lampAmt);
-      hemi.intensity = lerp(0.04, 0.24, lampAmt);
-      rimLight.intensity = lerp(0.05, 0.30, lampAmt);
+      lampSpot.intensity = lerp(0, 74, lampAmt);
+      fill.intensity = lerp(0.07, 1.25, lampAmt);
+      bulbLight.intensity = lerp(0, 5.0, lampAmt);
+      hemi.intensity = lerp(0.05, 0.75, lampAmt);
+      rimLight.intensity = lerp(0.06, 0.55, lampAmt);
       bulbMat.emissiveIntensity = lerp(0.0, 1.9, lampAmt);
       shadeMat.emissiveIntensity = lerp(0.0, 0.32, lampAmt);
       dustMat.opacity = 0.16 * lampAmt;
-      scene.environmentIntensity = lerp(0.03, 0.42, lampAmt);
+      scene.environmentIntensity = lerp(0.03, 0.34, lampAmt);
 
       // Ch 1: request paper glides in; exits cleanly DOWN-LEFT (0.72..0.81)
       const reqIn = smooth(0.0, 0.12, p);
@@ -1212,17 +1318,17 @@ export function ScrollDeskStory({ onFocusComposer }) {
       // Ch 3: verified cards lift & cleanly retire before Ch 4
       const ch3In = smooth(0.36, 0.45, p);
       const ch3Out = smooth(0.55, 0.60, p);
-      const ch3Scale = ch3In * (1 - ch3Out);
+      const ch3Scale = ch3In * (1 - ch3Out) * (narrow ? 0.86 : 1);
 
       cardForm.visible = ch3Scale > 0.01;
       cardForm.scale.setScalar(Math.max(0.001, ch3Scale));
-      cardForm.position.set(1.45, lerp(0.15, 0.92 + Math.sin(t * 1.9) * 0.024, ch3In), -0.82);
+      cardForm.position.set(narrow ? 0.86 : 1.45, lerp(0.15, 0.92 + Math.sin(t * 1.9) * 0.024, ch3In), -0.82);
       cardForm.rotation.set(0.24 * ch3In, -0.14, 0);
       syncFloatingShadow(shForm, cardForm, ch3Scale);
 
       cardBudget.visible = ch3Scale > 0.01;
       cardBudget.scale.setScalar(Math.max(0.001, ch3Scale));
-      cardBudget.position.set(1.75, lerp(0.15, 0.50 + Math.sin(t * 2.1 + 1) * 0.018, ch3In), -0.02);
+      cardBudget.position.set(narrow ? 1.0 : 1.75, lerp(0.15, 0.50 + Math.sin(t * 2.1 + 1) * 0.018, ch3In), -0.02);
       cardBudget.rotation.set(0.18 * ch3In, -0.08, 0);
       syncFloatingShadow(shBudget, cardBudget, ch3Scale);
 
@@ -1253,14 +1359,14 @@ export function ScrollDeskStory({ onFocusComposer }) {
       // Ch 4: conflict cards + crimson pin + taut cords
       const ch4In = smooth(0.59, 0.67, p);
       const ch4Out = smooth(0.75, 0.80, p);
-      const ch4Scale = ch4In * (1 - ch4Out);
+      const ch4Scale = ch4In * (1 - ch4Out) * (narrow ? 0.72 : 1);
 
       cardConfA.visible = ch4Scale > 0.01;
       cardConfB.visible = ch4Scale > 0.01;
       cardConfA.scale.setScalar(Math.max(0.001, ch4Scale));
       cardConfB.scale.setScalar(Math.max(0.001, ch4Scale));
-      cardConfA.position.set(-0.75, lerp(0.18, 0.88 + Math.sin(t * 1.7) * 0.016, ch4In), -0.58);
-      cardConfB.position.set(1.35, lerp(0.18, 0.88 + Math.sin(t * 1.7 + 1.4) * 0.016, ch4In), -0.58);
+      cardConfA.position.set(narrow ? -0.42 : -0.75, lerp(0.18, 0.88 + Math.sin(t * 1.7) * 0.016, ch4In), -0.58);
+      cardConfB.position.set(narrow ? 1.0 : 1.35, lerp(0.18, 0.88 + Math.sin(t * 1.7 + 1.4) * 0.016, ch4In), -0.58);
       cardConfA.rotation.set(0.24 * ch4In, 0.16 * ch4In, 0);
       cardConfB.rotation.set(0.24 * ch4In, -0.16 * ch4In, 0);
       syncFloatingShadow(shConfA, cardConfA, ch4Scale);
@@ -1270,8 +1376,8 @@ export function ScrollDeskStory({ onFocusComposer }) {
       pinGroup.position.set(0.30, lerp(1.5, 0.04, smooth(0.61, 0.67, p)) + ch4Out * 1.4, -0.58);
 
       const cordAlpha = smooth(0.65, 0.70, p) * (1 - ch4Out) * 0.9;
-      setFil(filConfA, 0.30, 0.42, -0.58, cardConfA.position.x + 0.55, cardConfA.position.y, cardConfA.position.z, cordAlpha);
-      setFil(filConfB, 0.30, 0.42, -0.58, cardConfB.position.x - 0.55, cardConfB.position.y, cardConfB.position.z, cordAlpha);
+      setFil(filConfA, 0.30, 0.42, -0.58, cardConfA.position.x + (narrow ? 0.4 : 0.55), cardConfA.position.y, cardConfA.position.z, cordAlpha);
+      setFil(filConfB, 0.30, 0.42, -0.58, cardConfB.position.x - (narrow ? 0.4 : 0.55), cardConfB.position.y, cardConfB.position.z, cordAlpha);
 
       // Ch 5: briefFolio enters from BACK-LEFT above the desk (never crosses trayGroup x >= 1.50)
       const briefIn = smooth(0.79, 0.90, p);
@@ -1310,21 +1416,22 @@ export function ScrollDeskStory({ onFocusComposer }) {
       const ck = sampleCamKeys(p);
       const isPortrait = aspect < 0.95;
       const distScale = isPortrait ? Math.min(1.85, 1.18 / Math.max(0.52, aspect)) : 1.0;
-      const desktopShiftX = aspect >= 1.15 ? -0.22 : 0;
+      const desktopShiftX = -0.84 * smooth(1.15, 1.6, aspect);
 
       if (!dragging) {
         view.yaw = THREE.MathUtils.damp(view.yaw, 0, 5.5, dt);
         view.pitch = THREE.MathUtils.damp(view.pitch, 0, 5.5, dt);
       }
 
-      const tx = ck.look[0] + (isPortrait ? 0.1 : desktopShiftX);
-      const ty = ck.look[1] + (isPortrait ? -0.15 : 0);
+      // Phones look down more steeply, stay centred on the letter and leave the top third for the caption.
+      const tx = isPortrait ? 0.12 + ck.look[0] * 0.3 : ck.look[0] + desktopShiftX;
+      const ty = ck.look[1] + (isPortrait ? 0.78 : 0);
       const tz = ck.look[2];
 
       camTargetPos.set(
-        ck.pos[0] + (isPortrait ? 0.1 : desktopShiftX * 0.75) + view.px * 1.1 + Math.sin(view.yaw) * 1.6,
-        ck.pos[1] * (isPortrait ? 1.15 : 1.0) - view.py * 0.55 + Math.sin(view.pitch) * 0.9,
-        tz + (ck.pos[2] - tz) * distScale,
+        (isPortrait ? 0.12 + ck.look[0] * 0.3 : ck.pos[0] + desktopShiftX) + view.px * 1.1 + Math.sin(view.yaw) * 1.6,
+        ck.pos[1] * (isPortrait ? 1.72 : 1.08) - view.py * 0.55 + Math.sin(view.pitch) * 0.9,
+        tz + (ck.pos[2] - tz) * distScale * (isPortrait ? 0.62 : 0.66),
       );
       camTargetLook.set(tx, ty, tz);
 
@@ -1372,7 +1479,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
       if (progressFillRef.current && Math.abs(currentP - shownBar) > 0.0005) {
         shownBar = currentP;
-        progressFillRef.current.style.transform = `scaleX(${currentP.toFixed(4)})`;
+        progressFillRef.current.style.transform = `translateX(${(currentP * 100).toFixed(2)}%)`;
       }
 
       const activeIdx = CHAPTERS.findIndex((c) => currentP >= c.from && currentP < c.to);
@@ -1454,16 +1561,15 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
   if (staticFallback) {
     return (
-      <section id="desk-story" aria-labelledby="desk-static-h" className="mt-14 py-12 text-[#f3eadb]" style={{ backgroundColor: '#100b08' }}>
+      <section id="desk-story" aria-labelledby="desk-static-h" className="py-20 text-[#f3eadb]" style={{ backgroundColor: '#100b08' }}>
         <div className="mx-auto max-w-6xl px-3 sm:px-6">
-          <p className="text-xs font-semibold" style={{ color: '#e5b869' }}>How the verification engine works</p>
           <h2 id="desk-static-h" className="font-display mt-1 text-3xl font-normal text-[#fdfaf4] sm:text-4xl">
             Five steps from messy message to verified brief.
           </h2>
           <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {CHAPTERS.map((c) => (
+            {CHAPTERS.map((c, idx) => (
               <li key={c.num} className="rounded-2xl border p-5" style={{ borderColor: '#3d3126', backgroundColor: '#1e1711' }}>
-                <span className="font-mono-code text-xs font-semibold" style={{ color: '#e5b869' }}>{c.num} / 05 · {c.label}</span>
+                <span className="text-sm" style={{ color: '#e5b869' }}>{`${idx + 1}. ${c.label}`}</span>
                 <h3 className="font-display mt-2 text-xl font-normal text-[#fdfaf4]">{c.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#c2b6a2]">{c.body}</p>
               </li>
@@ -1479,7 +1585,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
       ref={sectionRef}
       id="desk-story"
       aria-label="How BriefReady turns a request into a verified brief"
-      className="relative mt-14 h-[300dvh] overflow-x-clip sm:h-[360dvh]"
+      className="desk-story-height relative overflow-x-clip"
       style={{ backgroundColor: '#100b08' }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px" style={{ backgroundColor: '#c8a15a', opacity: 0.45 }} />
@@ -1492,117 +1598,70 @@ export function ScrollDeskStory({ onFocusComposer }) {
           style={{ width: '100%', height: '100%', touchAction: 'pan-y', cursor: 'grab' }}
         />
 
-        {/* Subtle top & bottom vignette keeping center 3D desk clear */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: 'linear-gradient(180deg, rgba(16,11,8,0.68) 0%, rgba(16,11,8,0) 32%), linear-gradient(0deg, rgba(16,11,8,0.82) 0%, rgba(16,11,8,0) 26%)',
-          }}
-        />
+        <div aria-hidden="true" className="story-shade" />
 
-        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between px-3 pb-4 pt-[74px] sm:px-8 sm:pb-6 sm:pt-[84px]">
-          {/* Top Row: Compact caption card on left + Skip walkthrough on right */}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-[#3d3126] bg-[#140f0b]/88 px-4 py-3 sm:px-5 sm:py-3.5">
-              <p className="font-mono-code tabular-nums text-[11px] font-semibold text-[#e5b869]">
-                {`${current.num} / 05 · ${current.label}`}
-              </p>
-              <h2 className="font-display mt-0.5 text-lg font-normal leading-tight text-[#fdfaf4] sm:text-2xl">
-                {current.title}
-              </h2>
-              <p className="mt-1 text-xs leading-snug text-[#d9cfbf] sm:text-[13px]">
-                {current.body}
-              </p>
-              {current.cta && (
-                <button
-                  type="button"
-                  onClick={() => onFocusComposer?.()}
-                  className="btn-tactile mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#e5b869] px-3.5 text-xs font-semibold text-[#171411]"
-                >
-                  <ArrowUp className="size-3.5" aria-hidden="true" />
-                  {current.cta}
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={skipWalkthrough}
-              className="btn-tactile pointer-events-auto inline-flex min-h-10 shrink-0 items-center gap-1.5 self-end rounded-full border border-[#4a3d31] bg-[#171411]/85 px-3 text-xs font-medium text-[#d7cbb7] sm:self-auto"
-            >
-              Skip walkthrough
-              <SkipForward className="size-3.5" aria-hidden="true" />
-            </button>
+        <div className="story-ui on-walnut">
+          <div className="story-caption">
+            <h2 className="font-display">{current.title}</h2>
+            <p>{current.body}</p>
+            {current.cta ? (
+              <button type="button" onClick={() => onFocusComposer?.()} className="brass-btn btn-tactile">{current.cta}</button>
+            ) : (
+              <button type="button" onClick={skipWalkthrough} className="wood-link -ml-2">Skip the walkthrough</button>
+            )}
           </div>
 
-          {/* Bottom Row: Action tools + 5 Chapter pills */}
-          <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-2">
-            <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="story-controls">
+            <div className="story-tools">
               <button
                 type="button"
+                className="story-tool"
                 onClick={() => {
                   const idx = inspected ? (INSPECT_CARDS.findIndex((c) => c.id === inspected.id) + 1) % INSPECT_CARDS.length : 0;
                   setInspected(INSPECT_CARDS[idx]);
                 }}
-                className="btn-tactile pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#c8a15a]/45 bg-[#171411]/90 px-3.5 text-xs font-medium text-[#f3eadb]"
               >
-                <Search className="size-3.5 text-[#e5b869]" aria-hidden="true" />
-                Inspect card
+                <Search className="size-4" aria-hidden="true" />
+                {inspected ? 'Next card' : 'Inspect a card'}
               </button>
-
               {canPeek && (
                 <button
                   type="button"
-                  aria-label="Hold to peek under the redaction strips"
+                  className="story-tool"
+                  aria-label="Hold to look under the masking strips"
                   onPointerDown={() => setPeeking(true)}
                   onPointerUp={() => setPeeking(false)}
                   onPointerLeave={() => setPeeking(false)}
+                  onPointerCancel={() => setPeeking(false)}
+                  onContextMenu={(e) => e.preventDefault()}
                   onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setPeeking(true); }}
                   onKeyUp={() => setPeeking(false)}
-                  className="btn-tactile pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#f3eadb]"
-                  style={{ borderColor: peeking ? '#e5b869' : 'rgba(229,184,105,0.45)', backgroundColor: peeking ? '#3a2a1d' : 'rgba(23,20,17,0.9)' }}
+                  onBlur={() => setPeeking(false)}
                 >
-                  <Eye className="size-3.5 text-[#e5b869]" aria-hidden="true" />
-                  {peeking ? 'Showing contact' : 'Hold to peek'}
+                  <Eye className="size-4" aria-hidden="true" />
+                  Hold to peek
                 </button>
               )}
-
-              <button
-                type="button"
-                aria-pressed={lampOn}
-                onClick={() => setLampOn((v) => !v)}
-                className="btn-tactile pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium text-[#f3eadb]"
-                style={{ borderColor: lampOn ? '#e5b869' : '#4a3d31', backgroundColor: 'rgba(23,20,17,0.9)' }}
-              >
-                <LampDesk className="size-3.5" style={{ color: lampOn ? '#e5b869' : '#8b7e6b' }} aria-hidden="true" />
+              <button type="button" className="story-tool" aria-pressed={lampOn} onClick={() => setLampOn((v) => !v)}>
+                <LampDesk className="size-4" aria-hidden="true" />
                 {lampOn ? 'Lamp on' : 'Lamp off'}
               </button>
             </div>
 
-            <nav
-              aria-label="Walkthrough chapters"
-              className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#c8a15a]/35 bg-[#171411]/90 p-1"
-            >
-              {CHAPTERS.map((c, idx) => {
-                const active = idx === chapter;
-                return (
-                  <button
-                    key={c.num}
-                    type="button"
-                    aria-current={active ? 'step' : undefined}
-                    onClick={() => jumpToProgress(c.at)}
-                    className="font-mono-code inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium active:scale-[0.97]"
-                    style={{
-                      backgroundColor: active ? '#e5b869' : 'transparent',
-                      color: active ? '#171411' : '#d7cbb7',
-                    }}
-                  >
-                    <span>{c.num}</span>
-                    <span className="hidden font-sans sm:inline">{c.label}</span>
-                  </button>
-                );
-              })}
+            {/* The drafting ruler from the scene doubles as the chapter control. */}
+            <nav aria-label="Walkthrough chapters" className="ruler">
+              {CHAPTERS.map((c, idx) => (
+                <button
+                  key={c.num}
+                  type="button"
+                  aria-current={idx === chapter ? 'step' : undefined}
+                  onClick={() => jumpToProgress(c.at)}
+                  style={{ flexGrow: Math.round((Math.min(1, c.to) - c.from) * 100) }}
+                >
+                  {c.label}
+                </button>
+              ))}
+              <span aria-hidden="true" className="ruler-track"><span ref={progressFillRef} className="ruler-cursor" /></span>
             </nav>
           </div>
         </div>
@@ -1612,11 +1671,11 @@ export function ScrollDeskStory({ onFocusComposer }) {
           <div
             role="dialog"
             aria-label="Card quote provenance"
-            className="absolute right-3 top-[128px] z-40 w-[min(320px,calc(100%-24px))] rounded-2xl border border-[#c8a15a] bg-[#1f1812] p-4 text-[#f3eadb] shadow-2xl sm:right-8 sm:top-[132px]"
+            className="absolute right-3 top-[92px] z-40 w-[min(320px,calc(100%-24px))] border border-[#c8a15a] bg-[#1f1812] p-4 text-[#f3eadb] shadow-2xl sm:right-8 sm:top-[104px]"
           >
             <div className="flex items-start justify-between gap-2">
               <span
-                className="font-mono-code rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                className="px-2 py-0.5 text-[13px] font-semibold"
                 style={{
                   backgroundColor: inspected.kind === 'confirmed' ? '#1f3a24' : inspected.kind === 'conflict' ? '#45201b' : '#3b2547',
                   color: inspected.kind === 'confirmed' ? '#8fd39a' : inspected.kind === 'conflict' ? '#ef8a7c' : '#d9a9f3',
@@ -1628,20 +1687,15 @@ export function ScrollDeskStory({ onFocusComposer }) {
                 type="button"
                 aria-label="Close card inspector"
                 onClick={() => setInspected(null)}
-                className="btn-tactile inline-flex size-9 items-center justify-center rounded-lg border border-[#3d3126] text-[#d7cbb7]"
+                className="btn-tactile inline-flex size-11 items-center justify-center rounded-lg border border-[#3d3126] text-[#d7cbb7]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
             <p className="font-display mt-2.5 text-xl text-[#fdfaf4]">&ldquo;{inspected.quote}&rdquo;</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#c2b6a2]">{inspected.note}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#d0c4b0]">{inspected.note}</p>
           </div>
         )}
-
-        {/* Bottom 2px brass timeline bar */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-[#e5b869]/20">
-          <div ref={progressFillRef} className="h-full origin-left bg-[#e5b869]" style={{ transform: 'scaleX(0)' }} />
-        </div>
       </div>
     </section>
   );

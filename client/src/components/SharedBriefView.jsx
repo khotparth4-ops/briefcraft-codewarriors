@@ -45,7 +45,7 @@ export function SharedBriefView({ hash, onBackHome }) {
           style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--conf)' }}
         >
           <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 size-5 shrink-0" style={{ color: 'var(--conf)' }} aria-hidden="true" />
+            <AlertCircle className="mt-0.5 mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--conf)' }} aria-hidden="true" />
             <div>
               <h1 className="font-display text-2xl font-normal">This brief link cannot be opened</h1>
               <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>{error}</p>
@@ -59,7 +59,7 @@ export function SharedBriefView({ hash, onBackHome }) {
           className="print-surface rounded-2xl border p-6 sm:p-8"
           style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
         >
-          <p className="font-mono-code text-xs uppercase" style={{ color: 'var(--accent)' }}>
+          <p className="text-sm" style={{ color: 'var(--accent)' }}>
             BriefReady · Read-only shared brief
           </p>
           <h1 className="font-display mt-1 text-3xl font-normal">{brief.title}</h1>
@@ -75,7 +75,7 @@ export function SharedBriefView({ hash, onBackHome }) {
           <div className="mt-6 space-y-5">
             {brief.sections.map((sec) => (
               <section key={sec.title} className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-                <h2 className="text-sm font-semibold uppercase" style={{ color: 'var(--accent)' }}>{sec.title}</h2>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>{sec.title}</h2>
                 {sec.items.length > 0 && (
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
                     {sec.items.map((row, idx) => <li key={idx}>{row}</li>)}
@@ -96,7 +96,7 @@ export function SharedBriefView({ hash, onBackHome }) {
 
             {brief.assumptions?.length > 0 && (
               <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-                <h2 className="text-sm font-semibold uppercase" style={{ color: 'var(--rev)' }}>Assumptions (Requires approval)</h2>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--rev)' }}>Assumptions (Requires approval)</h2>
                 <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm" style={{ color: 'var(--muted)' }}>
                   {brief.assumptions.map((a, i) => <li key={i}>{a}</li>)}
                 </ul>
@@ -105,7 +105,7 @@ export function SharedBriefView({ hash, onBackHome }) {
 
             {brief.openDecisions?.length > 0 && (
               <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
-                <h2 className="text-sm font-semibold uppercase" style={{ color: 'var(--vague)' }}>Open decisions</h2>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--vague)' }}>Open decisions</h2>
                 <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm" style={{ color: 'var(--muted)' }}>
                   {brief.openDecisions.map((d, i) => <li key={i}>{d}</li>)}
                 </ul>

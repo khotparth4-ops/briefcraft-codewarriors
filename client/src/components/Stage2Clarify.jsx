@@ -55,6 +55,8 @@ const CHANGE_BADGE = {
 
 export function Stage2Clarify({
   result,
+  activeItemId,
+  onSelectItem,
   questions,
   onToggleQuestion,
   onSelectAllQuestions,
@@ -108,19 +110,110 @@ export function Stage2Clarify({
 
   return (
     <div className="space-y-6">
+      {/* Client Questions Selector */}
+      <section
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-2xl leading-tight font-normal">Questions to send the client</h3>
+            <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+              {selectedQuestions.length} of {questions.length} selected, most important first.
+            </p>
+          </div>
+          {questions.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectAllQuestions(true)}
+                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectAllQuestions(false)}
+                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
+                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Copy format buttons */}
+        {questions.length > 0 && (
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {[
+              { id: 'whatsapp', label: 'Copy for WhatsApp', icon: MessageSquare, main: true },
+              { id: 'email', label: 'Copy as email', icon: Mail },
+              { id: 'plain', label: 'Copy as a list', icon: List },
+            ].map(({ id, label, icon: Icon, main }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={selectedQuestions.length === 0}
+                onClick={() => copyText(`q-${id}`, formatQuestions(selectedQuestions, id, result?.analysis?.projectTitle))}
+                className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
+                style={{
+                  borderColor: main ? 'var(--btn-bg)' : 'var(--line)',
+                  backgroundColor: main ? 'var(--btn-bg)' : 'var(--bg)',
+                  color: main ? 'var(--btn-fg)' : 'var(--ink)',
+                }}
+              >
+                {copiedId === `q-${id}` ? <Check className="size-3.5" /> : <Icon className="size-3.5" aria-hidden="true" />}
+                {copiedId === `q-${id}` ? 'Copied!' : label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {questions.length === 0 ? (
+          <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
+            No open clarification questions remain. Every core detail is confirmed.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[var(--line)] border-t" style={{ borderColor: 'var(--line)' }}>
+            {questions.map((q) => (
+              <li
+                key={q.id}
+                className="flex items-start gap-3 py-3"
+              >
+                <input
+                  id={`q-check-${q.id}`}
+                  type="checkbox"
+                  checked={Boolean(q.selected)}
+                  onChange={() => onToggleQuestion(q.id)}
+                  className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
+                />
+                <label htmlFor={`q-check-${q.id}`} className="min-w-0 flex-1 cursor-pointer leading-snug">
+                  <span className="block text-base">{q.text}</span>
+                  <span className="mt-1 inline-flex items-center gap-2 text-xs" style={{ color: 'var(--faint)' }}>
+                    <span>{`${q.priority[0].toUpperCase()}${q.priority.slice(1)} priority, ${q.group.replace(/_/g, ' ')}`}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* Terms Guard */}
       {riskFlags.length > 0 && (
         <section
           className="rounded-2xl border p-5"
-          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--conf)' }}
+          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
         >
           <div className="flex items-center gap-2">
-            <ShieldAlert className="size-5 shrink-0" style={{ color: 'var(--conf)' }} aria-hidden="true" />
+            <ShieldAlert className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--miss)' }} aria-hidden="true" />
             <div>
-              <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--conf)' }}>
-                Terms guard · {riskFlags.length} risky clause{riskFlags.length === 1 ? '' : 's'}
+              <h3 className="font-display text-2xl leading-tight font-normal">Terms to push back on</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                {riskFlags.length === 1 ? 'One clause' : `${riskFlags.length} clauses`} in this message could cost you unpaid work.
               </p>
-              <h3 className="font-display text-xl font-normal">Commercial terms to push back on</h3>
             </div>
           </div>
 
@@ -128,12 +221,13 @@ export function Stage2Clarify({
             {riskFlags.map((flag) => (
               <div
                 key={flag.id}
+                id={`review-item-${flag.id}`}
                 className="rounded-xl border p-3.5"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+                style={{ '--row': 'var(--miss)', backgroundColor: 'var(--bg)', borderColor: activeItemId === flag.id ? 'var(--miss)' : 'var(--line)' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold">{flag.label}</span>
-                  <span className="hl-conflict rounded-xs px-1.5 py-0.5 text-xs">&ldquo;{flag.quote}&rdquo;</span>
+                  <button type="button" onClick={() => onSelectItem(flag.id)} aria-label={`Show “${flag.quote}” in the request`} className="quote-btn font-display hl-risk">&ldquo;{flag.quote}&rdquo;</button>
                 </div>
                 <p className="mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>{flag.why}</p>
                 <div
@@ -168,12 +262,12 @@ export function Stage2Clarify({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CalendarClock className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <CalendarClock className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
               <div>
-                <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-                  Dates to confirm · Never auto-locked
+                <h3 className="font-display text-2xl leading-tight font-normal">Dates to pin down</h3>
+                <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                  Suggestions only. Nothing is fixed until the client agrees.
                 </p>
-                <h3 className="font-display text-xl font-normal">Festival &amp; relative date resolver</h3>
               </div>
             </div>
             {dateHints.length > 1 && (
@@ -193,11 +287,12 @@ export function Stage2Clarify({
             {dateHints.map((hint) => (
               <div
                 key={hint.id}
+                id={`review-item-${hint.id}`}
                 className="rounded-xl border p-3.5"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
+                style={{ '--row': 'var(--accent)', backgroundColor: 'var(--bg)', borderColor: activeItemId === hint.id ? 'var(--accent)' : 'var(--line)' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="hl-unclear rounded-xs px-1.5 py-0.5 text-xs font-medium">&ldquo;{hint.quote}&rdquo;</span>
+                  <button type="button" onClick={() => onSelectItem(hint.id)} aria-label={`Show “${hint.quote}” in the request`} className="quote-btn font-display hl-date">&ldquo;{hint.quote}&rdquo;</button>
                   <span
                     className="font-mono-code rounded-full px-2.5 py-0.5 text-xs font-semibold"
                     style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
@@ -224,112 +319,18 @@ export function Stage2Clarify({
         </section>
       )}
 
-      {/* Client Questions Selector */}
-      <section
-        className="rounded-2xl border p-5"
-        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-              Client questions · {selectedQuestions.length} of {questions.length} selected
-            </p>
-            <h3 className="font-display text-xl font-normal">Questions to send the client</h3>
-          </div>
-          {questions.length > 0 && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectAllQuestions(true)}
-                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-              >
-                Select all
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectAllQuestions(false)}
-                className="min-h-9 rounded-lg border px-2.5 text-xs font-medium"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
-              >
-                Clear
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Copy format buttons */}
-        {questions.length > 0 && (
-          <div className="mt-3.5 flex flex-wrap gap-2">
-            {[
-              { id: 'email', label: 'Copy Email', icon: Mail },
-              { id: 'whatsapp', label: 'Copy WhatsApp', icon: MessageSquare },
-              { id: 'plain', label: 'Copy Plain List', icon: List },
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                disabled={selectedQuestions.length === 0}
-                onClick={() => copyText(`q-${id}`, formatQuestions(selectedQuestions, id, result?.analysis?.projectTitle))}
-                className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
-                style={{
-                  borderColor: 'var(--line)',
-                  backgroundColor: 'var(--bg)',
-                  color: 'var(--ink)',
-                }}
-              >
-                {copiedId === `q-${id}` ? <Check className="size-3.5" /> : <Icon className="size-3.5" aria-hidden="true" />}
-                {copiedId === `q-${id}` ? 'Copied!' : label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {questions.length === 0 ? (
-          <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
-            No open clarification questions remain. Every core detail is confirmed.
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-2">
-            {questions.map((q) => (
-              <li
-                key={q.id}
-                className="flex items-start gap-3 rounded-xl border p-3"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
-              >
-                <input
-                  id={`q-check-${q.id}`}
-                  type="checkbox"
-                  checked={Boolean(q.selected)}
-                  onChange={() => onToggleQuestion(q.id)}
-                  className="mt-1 size-4 shrink-0 accent-amber-700"
-                />
-                <label htmlFor={`q-check-${q.id}`} className="min-w-0 flex-1 cursor-pointer text-sm leading-snug">
-                  <span className="block">{q.text}</span>
-                  <span className="mt-1 inline-flex items-center gap-2 text-[11px]" style={{ color: 'var(--faint)' }}>
-                    <span className="uppercase">{q.priority} priority</span>
-                    <span>·</span>
-                    <span>{q.group.replace(/_/g, ' ')}</span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {/* Client's Reply Comparator */}
       <section
         className="rounded-2xl border p-5"
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
         <div className="flex items-center gap-2">
-          <GitCompare className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+          <GitCompare className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
           <div>
-            <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-              Scope comparator · Accept or reject every change
+            <h3 className="font-display text-2xl leading-tight font-normal">Paste the client&apos;s reply</h3>
+            <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+              You accept or reject every change.
             </p>
-            <h3 className="font-display text-xl font-normal">Paste the client&apos;s reply</h3>
           </div>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -404,7 +405,7 @@ export function Stage2Clarify({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span
-                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            className="rounded-full px-2 py-0.5 text-xs font-semibold"
                             style={{ backgroundColor: badge.bg, color: badge.color }}
                           >
                             {badge.label}
@@ -464,7 +465,7 @@ export function Stage2Clarify({
       >
         <div className="flex items-center gap-2">
           <Clock className="size-4 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <h3 className="text-sm font-semibold uppercase" style={{ color: 'var(--accent)' }}>Request timeline</h3>
+          <h3 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>Request timeline</h3>
         </div>
         <ol className="mt-3 space-y-2.5 border-l-2 pl-4 text-xs" style={{ borderColor: 'var(--line)' }}>
           <li>

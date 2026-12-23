@@ -77,7 +77,7 @@ export function HistoryDrawer({ open, onClose, history, onSelect, onDelete, onCl
                     <p className="mt-1 line-clamp-2 text-xs" style={{ color: 'var(--muted)' }}>
                       {item.requestText}
                     </p>
-                    <p className="mt-1 text-[11px]" style={{ color: 'var(--faint)' }}>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--faint)' }}>
                       {new Date(item.updatedAt || item.createdAt).toLocaleString()}
                     </p>
                   </button>

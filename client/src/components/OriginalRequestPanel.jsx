@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Check, Search } from 'lucide-react';
 
-const MARK_PRIORITY = { suspicious: 4, conflict: 3, unclear: 2, needs_review: 2, confirmed: 1 };
+const MARK_PRIORITY = { suspicious: 4, conflict: 3, risk: 2.5, date: 1.5, unclear: 2, needs_review: 2, confirmed: 1 };
 
 /**
  * Renders the client's original text verbatim with atomic interval-sliced
@@ -36,6 +36,17 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
       for (const sp of s.spans || []) {
         if (sp.start >= 0 && sp.end > sp.start && sp.end <= text.length) {
           marks.push({ start: sp.start, end: sp.end, status: 'suspicious', id: s.id, title: 'Ignored AI instruction' });
+        }
+      }
+    }
+
+    // Risky terms and loose dates were marked while typing, so they stay marked after the review.
+    for (const [list, status] of [[result?.riskFlags, 'risk'], [result?.dateHints, 'date']]) {
+      for (const f of list || []) {
+        for (const sp of f.spans || []) {
+          if (sp.start >= 0 && sp.end > sp.start && sp.end <= text.length) {
+            marks.push({ start: sp.start, end: sp.end, status, id: f.id, title: f.label || f.question });
+          }
         }
       }
     }
@@ -131,10 +142,7 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
     >
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
-            Original request
-          </p>
-          <h2 className="font-display text-lg font-normal">The client&apos;s exact words</h2>
+          <h2 className="font-display text-2xl font-normal leading-tight">The client&apos;s exact words</h2>
         </div>
         <button
           type="button"
@@ -149,31 +157,40 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
       </div>
 
       {/* Compact legend */}
-      <div className="mt-2.5 flex shrink-0 flex-wrap gap-x-2 gap-y-1 text-[11.5px]" style={{ color: 'var(--muted)' }}>
+      <div className="mt-2.5 flex shrink-0 flex-wrap gap-x-2 gap-y-1 text-xs" style={{ color: 'var(--muted)' }}>
         <span className="hl-confirmed whitespace-nowrap">Confirmed</span>
         <span className="hl-unclear whitespace-nowrap">Unclear</span>
-        <span className="hl-needs_review whitespace-nowrap">Needs review</span>
+        {(result?.analysis?.requirements || []).some((r) => r.status === 'needs_review') && (
+          <span className="hl-needs_review whitespace-nowrap">Needs review</span>
+        )}
         <span className="hl-conflict whitespace-nowrap">Conflict</span>
+        {result?.riskFlags?.length > 0 && <span className="hl-risk whitespace-nowrap">Risky term</span>}
+        {result?.dateHints?.length > 0 && <span className="hl-date whitespace-nowrap">Date</span>}
       </div>
 
       {/* Verbatim highlighted text (scrolls internally only, never yanks the page) */}
       <div
         ref={quoteBoxRef}
-        className="mt-3 max-h-[45dvh] min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-xl border p-3.5 text-sm leading-[1.9] lg:max-h-none"
+        data-request-text
+        className="mt-3 max-h-[45dvh] min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-xl border font-display p-4 text-lg leading-[1.85] lg:max-h-none"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
       >
         {segments.map((seg, i) =>
           seg.mark ? (
-            <button
+            <mark
               key={`${seg.mark.id}-${i}`}
               data-quote-id={seg.mark.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectHighlight(seg.mark)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectHighlight(seg.mark); }
+              }}
               title={seg.mark.title}
-              className={`inline cursor-pointer text-left hl-${seg.mark.status} ${activeItemId === seg.mark.id ? 'hl-active' : ''}`}
+              className={`cursor-pointer text-inherit hl-${seg.mark.status} ${activeItemId === seg.mark.id ? 'hl-active' : ''}`}
             >
               {seg.text}
-            </button>
+            </mark>
           ) : (
             <span key={i}>{seg.text}</span>
           ),
@@ -192,11 +209,11 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
         {activeMark ? (
           <div>
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <span className="font-mono-code font-semibold" style={{ color: 'var(--accent)' }}>
-                Evidence loupe · {activeMark.status.replace('_', ' ')}
+              <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+                {({ confirmed: 'Confirmed', unclear: 'Unclear', conflict: 'Conflict', needs_review: 'Needs review', risk: 'Risky term', date: 'Date to pin down', suspicious: 'Ignored instruction' })[activeMark.status]}
               </span>
-              <span className="font-mono-code tabular-nums text-[11px]" style={{ color: 'var(--faint)' }}>
-                CHAR {activeMark.start}–{activeMark.end}
+              <span className="font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
+                Characters {activeMark.start} to {activeMark.end}
               </span>
             </div>
             <p className="mt-1 font-medium" style={{ color: 'var(--ink)' }}>
@@ -205,17 +222,17 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
           </div>
         ) : activeMissingReq ? (
           <div>
-            <span className="font-mono-code font-semibold" style={{ color: 'var(--miss)' }}>
+            <span className="font-semibold" style={{ color: 'var(--miss)' }}>
               Missing from request
             </span>
             <p className="mt-1 font-medium" style={{ color: 'var(--ink)' }}>
-              No verbatim quote exists — ask the client to specify this.
+              The client never mentions this. Ask them.
             </p>
           </div>
         ) : (
           <p className="inline-flex items-center gap-1.5" style={{ color: 'var(--faint)' }}>
             <Search className="size-3.5 shrink-0" aria-hidden="true" />
-            Select any highlight or finding to inspect its exact character offset.
+            Select a finding or a highlight to connect the two.
           </p>
         )}
       </div>

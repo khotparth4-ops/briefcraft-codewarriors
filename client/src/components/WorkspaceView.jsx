@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Edit3, RefreshCw } from 'lucide-react';
 import { OriginalRequestPanel } from './OriginalRequestPanel.jsx';
 import { Stage1Understood } from './Stage1Understood.jsx';
 import { Stage2Clarify } from './Stage2Clarify.jsx';
 import { Stage3Scope } from './Stage3Scope.jsx';
+import { ThreadLayer } from './ThreadLayer.jsx';
 import { Stage4Brief } from './Stage4Brief.jsx';
 
 export function WorkspaceView({
@@ -27,7 +28,13 @@ export function WorkspaceView({
   onAddSuggestionToScope,
   onUpdateBrief,
 }) {
-  const [activeItemId, setActiveItemId] = useState(null);
+  // Start on the finding that most needs an answer, so its thread to the client's words is already drawn.
+  const [activeItemId, setActiveItemId] = useState(() => (
+    result?.analysis?.contradictions?.[0]?.id
+    || result?.analysis?.requirements?.find((r) => r.status === 'unclear' && r.evidence?.length)?.id
+    || null
+  ));
+  const gridRef = useRef(null);
 
   const openCount = (result?.analysis?.requirements || []).filter((r) => r.status !== 'confirmed').length
     + (result?.analysis?.contradictions || []).length;
@@ -35,109 +42,96 @@ export function WorkspaceView({
   const tabs = [
     { id: 1, num: '1', label: 'Understood' },
     { id: 2, num: '2', label: 'Clarify', badge: openCount },
-    { id: 3, num: '3', label: 'Scope & Ideas' },
-    { id: 4, num: '4', label: 'Final Brief' },
+    { id: 3, num: '3', label: 'Scope and ideas', short: 'Scope' },
+    { id: 4, num: '4', label: 'Final brief', short: 'Brief' },
   ];
 
   function handleSelectHighlight(mark) {
     setActiveItemId(mark.id);
-    if (stage !== 1) setStage(1);
+    const target = mark.status === 'risk' || mark.status === 'date' ? 2 : 1;
+    if (stage !== target) setStage(target);
     requestAnimationFrame(() => {
       const el = document.getElementById(`review-item-${mark.id}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     });
   }
 
-  return (
-    <main className="mx-auto max-w-6xl px-3 pb-16 pt-5 sm:px-6">
-      {/* Workspace Header Bar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-            Review #{result?.id} · {result?.lens?.name}
-          </p>
-          <h1 className="font-display truncate text-2xl font-normal sm:text-3xl">
-            {brief?.title || result?.analysis?.projectTitle || 'Project Brief'}
-          </h1>
-        </div>
+  function measureThread(host) {
+    const row = activeItemId && document.getElementById(`review-item-${activeItemId}`);
+    const marks = activeItemId ? gridRef.current.querySelectorAll(`[data-quote-id="${CSS.escape(activeItemId)}"]`) : [];
+    if (!row || !marks.length || host.width < 960) return [];
+    const from = row.getBoundingClientRect();
+    const box = marks[0].closest('[data-request-text]').getBoundingClientRect();
+    const color = getComputedStyle(row).getPropertyValue('--row');
+    const x0 = Math.round(from.right - host.left);
+    const y0 = Math.round(from.top + 28 - host.top);
+    const xe = Math.round(box.left - host.left);
+    const paths = [];
+    for (const m of marks) {
+      const r = m.getClientRects()[0];
+      if (!r || r.bottom < box.top || r.top > box.bottom) continue;
+      const y1 = Math.round(r.bottom - host.top);
+      const id = `${activeItemId}-${paths.length}`;
+      const mid = (xe - x0) * 0.55;
+      paths.push({ id: `run-${id}`, d: `M${x0} ${y0}C${x0 + mid} ${y0} ${xe - mid} ${y1} ${xe} ${y1}`, color, pins: [[x0, y0], [xe, y1]] });
+      paths.push({ id: `rule-${id}`, d: `M${xe} ${y1}H${Math.round(r.left - host.left)}`, color, faint: true });
+    }
+    return paths;
+  }
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onEditRequest}
-            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
-          >
-            <Edit3 className="size-3.5" aria-hidden="true" />
-            Edit request
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onReanalyse}
-            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
-          >
-            <RefreshCw className={`size-3.5 ${isSubmitting ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Re-analyse
-          </button>
+  return (
+    <main className="pb-16">
+      <div className="no-print walnut-desk on-walnut">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-5 pt-7">
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl leading-tight sm:text-[2.6rem]">
+                {brief?.title || result?.analysis?.projectTitle || 'Project brief'}
+              </h1>
+              <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{result?.lens?.name}</p>
+            </div>
+            <div className="-ml-2 flex flex-wrap items-center">
+              <button type="button" onClick={onEditRequest} className="quiet-btn">
+                <Edit3 className="size-4" aria-hidden="true" />
+                Edit request
+              </button>
+              <button type="button" disabled={isSubmitting} onClick={onReanalyse} className="quiet-btn disabled:opacity-45">
+                <RefreshCw className={`size-4 ${isSubmitting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                Review again
+              </button>
+            </div>
+          </div>
+
+          <nav aria-label="Brief review stages" className="folder-tabs">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" aria-current={stage === t.id ? 'step' : undefined} onClick={() => setStage(t.id)}>
+                <span className="folder-num tabular-nums">{t.num}</span>
+                <span className={t.short ? 'max-sm:hidden' : undefined}>{t.label}</span>
+                {t.short && <span className="sm:hidden">{t.short}</span>}
+                {t.badge > 0 && <span className="folder-count tabular-nums" aria-label={`${t.badge} open`}>{t.badge}</span>}
+              </button>
+            ))}
+          </nav>
         </div>
       </div>
 
-      {/* 4-Stage Navigation Tabs */}
-      <nav
-        aria-label="Brief review stages"
-        className="no-print mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
-      >
-        {tabs.map((t) => {
-          const active = stage === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              aria-current={active ? 'step' : undefined}
-              onClick={() => setStage(t.id)}
-              className="btn-tactile flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold sm:text-sm"
-              style={{
-                backgroundColor: active ? 'var(--btn-bg)' : 'var(--paper)',
-                color: active ? 'var(--btn-fg)' : 'var(--ink)',
-                borderColor: active ? 'var(--accent-hi)' : 'var(--line)',
-              }}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="font-mono-code tabular-nums opacity-75">{t.num}</span>
-                <span className="truncate">{t.label}</span>
-              </span>
-              {typeof t.badge === 'number' && t.badge > 0 && (
-                <span
-                  className="font-mono-code tabular-nums shrink-0 rounded-full px-1.5 py-0.5 text-[11px]"
-                  style={{
-                    backgroundColor: active ? 'rgb(255 255 255 / 0.18)' : 'var(--vague-bg)',
-                    color: active ? 'var(--btn-fg)' : 'var(--vague)',
-                  }}
-                >
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
       {/* Main 2-column Workspace */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div ref={gridRef} className="relative mx-auto mt-8 grid max-w-6xl gap-6 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-14">
         <div className="min-w-0">
           {stage === 1 && (
             <Stage1Understood
               result={result}
               activeItemId={activeItemId}
               onSelectItem={setActiveItemId}
+              onReanalyse={onReanalyse}
               onNextStage={() => setStage(2)}
             />
           )}
           {stage === 2 && (
             <Stage2Clarify
               result={result}
+              activeItemId={activeItemId}
+              onSelectItem={setActiveItemId}
               questions={questions}
               onToggleQuestion={onToggleQuestion}
               onSelectAllQuestions={onSelectAllQuestions}
@@ -174,6 +168,7 @@ export function WorkspaceView({
           activeItemId={activeItemId}
           onSelectHighlight={handleSelectHighlight}
         />
+        <ThreadLayer hostRef={gridRef} measure={measureThread} version={`${stage}|${activeItemId}`} className="thread-on-paper" />
       </div>
     </main>
   );

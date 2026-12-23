@@ -48,12 +48,12 @@ export function Stage3Scope({
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckSquare className="size-5 shrink-0" style={{ color: 'var(--ok)' }} aria-hidden="true" />
+            <CheckSquare className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--ok)' }} aria-hidden="true" />
             <div>
-              <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--ok)' }}>
-                Confirmed deliverables only
+              <h3 className="font-display text-2xl leading-tight font-normal">Deliverables checklist</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                Only what the client has confirmed.
               </p>
-              <h3 className="font-display text-xl font-normal">Deliverables checklist</h3>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -142,12 +142,12 @@ export function Stage3Scope({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Lightbulb className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <Lightbulb className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
             <div>
-              <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-                Optional · Strictly separate from agreed scope
+              <h3 className="font-display text-2xl leading-tight font-normal">Optional feature ideas</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                Kept apart from the agreed scope.
               </p>
-              <h3 className="font-display text-xl font-normal">Optional feature ideas</h3>
             </div>
           </div>
 
@@ -188,7 +188,7 @@ export function Stage3Scope({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold">{idea.title}</span>
                       <span
-                        className="font-mono-code shrink-0 rounded-full px-2 py-0.5 text-[11px] uppercase"
+                        className="font-mono-code shrink-0 rounded-full px-2 py-0.5 text-xs"
                         style={{ backgroundColor: 'var(--band)', color: 'var(--muted)' }}
                       >
                         {idea.effort}

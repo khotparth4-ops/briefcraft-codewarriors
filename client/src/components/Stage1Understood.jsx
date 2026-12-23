@@ -1,17 +1,5 @@
 import { useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  HelpCircle,
-  Info,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ReadinessNeedleGauge } from './ReadinessNeedleGauge.jsx';
 
 const STATUS_META = {
@@ -21,13 +9,31 @@ const STATUS_META = {
   needs_review: { label: 'Needs review', color: 'var(--rev)', bg: 'var(--rev-bg)' },
 };
 
-const IMPACT_STYLE = {
-  high: { color: 'var(--conf)', bg: 'var(--conf-bg)', label: 'High impact' },
-  medium: { color: 'var(--vague)', bg: 'var(--vague-bg)', label: 'Medium impact' },
-  low: { color: 'var(--muted)', bg: 'var(--band)', label: 'Low impact' },
-};
+const IMPACT_LABEL = { high: 'High impact', medium: 'Medium impact', low: 'Low impact' };
 
-export function Stage1Understood({ result, activeItemId, onSelectItem, onNextStage }) {
+function LedgerRow({ id, active, onSelect, status, color, note, title, quotes = [], quoteClass, ask, more = [] }) {
+  return (
+    <li id={`review-item-${id}`} data-active={active} style={{ '--row': color }}>
+      <button type="button" aria-pressed={active} aria-label={`${status}: ${title}. Show it in the request.`} onClick={() => onSelect(id)} className="ledger-hit" />
+      <p className="ledger-status">
+        <strong>{status}</strong>
+        <span>{note}</span>
+      </p>
+      <div className="min-w-0">
+        <h3>{title}</h3>
+        {quotes.length > 0 && (
+          <p className="mt-1.5 leading-loose">
+            {quotes.map((q) => <span key={q} className={`font-display mr-2 ${quoteClass}`}>{`“${q}”`}</span>)}
+          </p>
+        )}
+        {ask && <p className="ledger-ask">{ask}</p>}
+        {active && more.length > 0 && <p className="ledger-more">{more.map((m) => (/[.!?]$/.test(m) ? m : `${m}.`)).join(' ')}</p>}
+      </div>
+    </li>
+  );
+}
+
+export function Stage1Understood({ result, activeItemId, onSelectItem, onReanalyse, onNextStage }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [filter, setFilter] = useState('all');
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -35,6 +41,10 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
   const requirements = result?.analysis?.requirements || [];
   const contradictions = result?.analysis?.contradictions || [];
   const readiness = result?.readiness || { score: 0, label: 'Not ready', breakdown: [], confirmedCount: 0, totalCount: 0 };
+
+  const quick = result?.mode === 'quick_check';
+  // The masked count has its own line, so its matching warning is not repeated.
+  const warnings = (result?.warnings || []).filter((w) => !/masked before the AI call|rules-only Quick Check/.test(w));
 
   const counts = {
     confirmed: requirements.filter((r) => r.status === 'confirmed').length,
@@ -52,90 +62,43 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
 
   return (
     <div className="space-y-5">
-      {/* Quick-check mode banner */}
-      {result?.mode === 'quick_check' && (
-        <div
-          className="rounded-xl border p-4 text-sm"
-          style={{ backgroundColor: 'var(--vague-bg)', borderColor: 'var(--vague)', color: 'var(--ink)' }}
-        >
-          <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--vague)' }} aria-hidden="true" />
-            <div>
-              <p className="font-semibold">Quick Check mode (rules only · 0 items confirmed)</p>
-              <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-                No live AI key is configured on this server, so BriefReady ran deterministic guards for vague wording,
-                missing basics, risky terms, contradictions, and Indian festival dates without inventing confirmations.
-                Add <code className="font-mono-code">GEMINI_API_KEY</code> in <code className="font-mono-code">server/.env</code> for full AI extraction.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Privacy & Injection Warnings */}
-      {(result?.warnings?.length > 0 || result?.suspiciousInstructions?.length > 0) && (
-        <div
-          className="rounded-xl border p-3.5 text-xs"
-          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            {result.maskedCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--ok)' }}>
+      {/* Score, what kind of check ran, and privacy, in one compact card so findings start high on the page */}
+      <section className="paper-card verdict">
+        <ReadinessNeedleGauge
+          score={readiness.score}
+          label={readiness.label}
+          confirmedCount={readiness.confirmedCount}
+          totalCount={readiness.totalCount}
+        />
+        <div className="min-w-0">
+          <h2 className="font-display text-3xl leading-none sm:text-4xl">{readiness.label}</h2>
+          <p className="mt-2 leading-relaxed" style={{ color: 'var(--muted)' }}>
+            {quick
+              ? 'Basic check only: the AI review is unavailable right now, so nothing is marked confirmed.'
+              : result?.analysis?.summary || 'Settle the points below before you quote or build.'}
+          </p>
+          <div className="verdict-notes">
+            {result?.maskedCount > 0 && (
+              <span>
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                {result.maskedCount} personal detail{result.maskedCount === 1 ? '' : 's'} masked before AI processing
+                {result.maskedCount} contact detail{result.maskedCount === 1 ? '' : 's'} hidden from the AI
               </span>
             )}
-            {result.suspiciousInstructions?.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--conf)' }}>
+            {result?.suspiciousInstructions?.length > 0 && (
+              <span style={{ color: 'var(--conf)' }}>
                 <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
-                Ignored {result.suspiciousInstructions.length} prompt-injection attempt{result.suspiciousInstructions.length === 1 ? '' : 's'}
+                Ignored {result.suspiciousInstructions.length} hidden instruction{result.suspiciousInstructions.length === 1 ? '' : 's'} aimed at the AI
               </span>
             )}
+            {warnings.map((w) => <span key={w}>{w}</span>)}
           </div>
-          {result.warnings?.length > 0 && (
-            <ul className="mt-2 space-y-1 pl-5 list-disc" style={{ color: 'var(--muted)' }}>
-              {result.warnings.map((w, i) => <li key={i}>{w}</li>)}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* Readiness Score Card with Calibrated Analog Brass-Needle Gauge */}
-      <section className="paper-card rounded-2xl p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-              Readiness instrument · {result?.lens?.name || 'General'}
-            </p>
-            <h2 className="font-display mt-1 text-2xl font-normal sm:text-3xl">
-              {readiness.label}
-            </h2>
-            <p className="text-pretty mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {result?.analysis?.summary || 'Review each confirmed fact, gap, and conflict below before quoting or building.'}
-            </p>
-          </div>
-
-          <ReadinessNeedleGauge
-            score={readiness.score}
-            label={readiness.label}
-            confirmedCount={readiness.confirmedCount}
-            totalCount={readiness.totalCount}
-          />
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setShowBreakdown((s) => !s)}
-            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-          >
-            {showBreakdown ? 'Hide score math' : 'How score is calculated'}
-            {showBreakdown ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-          </button>
-
-          <button
-            type="button"
+          <div className="-ml-2.5 flex flex-wrap">
+            {quick && <button type="button" className="quiet-btn verdict-link" onClick={onReanalyse}>Try the AI again</button>}
+            <button type="button" className="quiet-btn verdict-link" aria-expanded={showBreakdown} onClick={() => setShowBreakdown((v) => !v)}>
+              {showBreakdown ? 'Hide the score' : 'How it is scored'}
+            </button>
+            <button
+              type="button"
             onClick={async () => {
               const summaryText = [
                 `${result?.analysis?.projectTitle || 'Project Brief'} — Readiness ${readiness.score}/100 (${readiness.label})`,
@@ -149,16 +112,15 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
                 setTimeout(() => setCopiedSummary(false), 1600);
               } catch { /* ignore */ }
             }}
-            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-          >
-            {copiedSummary ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
-            {copiedSummary ? 'Copied' : 'Copy breakdown'}
-          </button>
+              className="quiet-btn verdict-link"
+            >
+              {copiedSummary ? 'Copied' : 'Copy summary'}
+            </button>
+          </div>
         </div>
 
         {showBreakdown && readiness.breakdown?.length > 0 && (
-          <div className="mt-4 border-t pt-3.5" style={{ borderColor: 'var(--line)' }}>
+          <div className="verdict-math border-t pt-3.5" style={{ borderColor: 'var(--line)' }}>
             <ul className="space-y-2 text-xs">
               {readiness.breakdown.map((row) => (
                 <li key={row.label} className="flex items-center justify-between gap-2">
@@ -206,157 +168,43 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
         })}
       </div>
 
-      {/* Contradictions */}
-      {showConflicts && contradictions.length > 0 && (
-        <section className="space-y-2.5">
-          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase" style={{ color: 'var(--conf)' }}>
-            <AlertTriangle className="size-4" aria-hidden="true" />
-            Contradictions held open ({contradictions.length})
-          </h3>
-          {contradictions.map((c) => {
-            const active = activeItemId === c.id;
-            return (
-              <article
-                key={c.id}
-                id={`review-item-${c.id}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={active}
-                onClick={() => onSelectItem(c.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectItem(c.id);
-                  }
-                }}
-                className="cursor-pointer rounded-xl border p-4 transition-colors"
-                style={{
-                  backgroundColor: 'var(--paper)',
-                  borderColor: active ? 'var(--accent)' : 'var(--conf)',
-                  boxShadow: active ? '0 0 0 2px var(--accent-soft)' : 'none',
-                }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--conf)' }}>
-                    CONFLICT · NEVER AUTO-RESOLVED
-                  </span>
-                  <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>{c.id}</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold">{c.summary}</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="hl-conflict rounded-xs px-1.5 py-0.5">&ldquo;{c.quoteA}&rdquo;</span>
-                  <span style={{ color: 'var(--faint)' }}>vs.</span>
-                  <span className="hl-conflict rounded-xs px-1.5 py-0.5">&ldquo;{c.quoteB}&rdquo;</span>
-                </div>
-                <p className="mt-2.5 text-xs" style={{ color: 'var(--muted)' }}>
-                  <span className="font-semibold" style={{ color: 'var(--ink)' }}>Ask client: </span>
-                  {c.question}
-                </p>
-              </article>
-            );
-          })}
-        </section>
-      )}
-
-      {/* Requirements List */}
-      {visibleReqs.length > 0 && (
-        <section className="space-y-2.5">
+      {/* One ledger: status on the left, the finding and what to ask on the right */}
+      {((showConflicts && contradictions.length > 0) || visibleReqs.length > 0) && (
+        <ol className="ledger">
+          {showConflicts && contradictions.map((c) => (
+            <LedgerRow
+              key={c.id}
+              id={c.id}
+              active={activeItemId === c.id}
+              onSelect={onSelectItem}
+              status="Conflict"
+              color="var(--conf)"
+              note="Left open for the client"
+              title={c.summary}
+              ask={c.question}
+            />
+          ))}
           {visibleReqs.map((r) => {
             const meta = STATUS_META[r.status] || STATUS_META.unclear;
-            const impact = IMPACT_STYLE[r.impact] || IMPACT_STYLE.medium;
-            const active = activeItemId === r.id;
-
+            const quotes = (r.evidence || []).map((ev) => ev.quote).filter((q) => q && !r.title.toLowerCase().includes(q.toLowerCase()));
             return (
-              <article
+              <LedgerRow
                 key={r.id}
-                id={`review-item-${r.id}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={active}
-                onClick={() => onSelectItem(r.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectItem(r.id);
-                  }
-                }}
-                className="cursor-pointer rounded-xl border p-4 transition-colors"
-                style={{
-                  backgroundColor: 'var(--paper)',
-                  borderColor: active ? 'var(--accent)' : 'var(--line)',
-                  boxShadow: active ? '0 0 0 2px var(--accent-soft)' : 'none',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                      style={{ backgroundColor: meta.bg, color: meta.color }}
-                    >
-                      {r.status === 'confirmed' ? (
-                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                      ) : (
-                        <HelpCircle className="size-3.5" aria-hidden="true" />
-                      )}
-                      {meta.label}
-                    </span>
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                      style={{ backgroundColor: impact.bg, color: impact.color }}
-                    >
-                      {impact.label}
-                    </span>
-                  </div>
-                  <span className="font-mono-code shrink-0 text-xs" style={{ color: 'var(--faint)' }}>{r.id}</span>
-                </div>
-
-                <h4 className="mt-2 text-sm font-semibold">{r.title}</h4>
-                <p className="font-mono-code mt-0.5 text-[11px] uppercase" style={{ color: 'var(--faint)' }}>
-                  {r.category.replace(/_/g, ' ')}
-                </p>
-                {r.detail && r.detail !== r.title && (
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-                    {r.detail}
-                  </p>
-                )}
-
-                {/* Verbatim Quote Evidence */}
-                {r.evidence?.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {r.evidence.map((ev, idx) => (
-                      <span
-                        key={idx}
-                        className={`rounded-xs px-1.5 py-0.5 text-xs hl-${r.status}`}
-                      >
-                        &ldquo;{ev.quote}&rdquo;
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {r.clarificationNeeded && r.status !== 'confirmed' && (
-                  <p className="mt-2.5 text-xs" style={{ color: 'var(--muted)' }}>
-                    <span className="font-semibold" style={{ color: 'var(--ink)' }}>Clarify: </span>
-                    {r.clarificationNeeded}
-                  </p>
-                )}
-
-                {r.whyItMatters && (
-                  <p className="mt-1 text-xs" style={{ color: 'var(--faint)' }}>
-                    Why it matters: {r.whyItMatters}
-                  </p>
-                )}
-
-                {r.flags?.length > 0 && (
-                  <p className="mt-2 inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--rev)' }}>
-                    <Info className="size-3 shrink-0" aria-hidden="true" />
-                    {r.flags.join(' · ')}
-                  </p>
-                )}
-              </article>
+                id={r.id}
+                active={activeItemId === r.id}
+                onSelect={onSelectItem}
+                status={meta.label}
+                color={meta.color}
+                note={IMPACT_LABEL[r.impact] || IMPACT_LABEL.medium}
+                title={r.title.replace(/"([^"]+)"/g, '“$1”').replace(' — ', ': ')}
+                quotes={quotes}
+                quoteClass={`hl-${r.status}`}
+                ask={r.status !== 'confirmed' ? r.clarificationNeeded : ''}
+                more={[r.detail !== r.title && r.detail, r.whyItMatters, ...(r.flags || [])].filter(Boolean)}
+              />
             );
           })}
-        </section>
+        </ol>
       )}
 
       {visibleReqs.length === 0 && (!showConflicts || contradictions.length === 0) && (

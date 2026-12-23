@@ -1,351 +1,167 @@
 import { useRef, useState } from 'react';
-import { GripVertical, ShieldCheck, AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react';
+import { GripVertical } from 'lucide-react';
 
-function BeforeContent() {
+/* The same message is printed on both sides in exactly the same place, so moving the bar develops the review over it. */
+const LETTER = [
+  ['Hi! We run Crumb & Co bakery in Pune ('],
+  ['ananya@crumbco.in', 'pii'],
+  [', '],
+  ['+91 98220 44556', 'pii'],
+  ['). Please build a '],
+  ['modern', 'unclear'],
+  [' '],
+  ['4-page site', 'conflict'],
+  [' quickly (jaldi, '],
+  ['achha sa', 'unclear'],
+  [') with a '],
+  ['WhatsApp order form', 'confirmed'],
+  [' '],
+  ['before Diwali', 'unclear'],
+  ['. Actually we need '],
+  ['8 pages total', 'conflict'],
+  ['. '],
+  ['Budget around Rs 60,000', 'confirmed'],
+  ['. Unlimited revisions and '],
+  ['payment after launch', 'conflict'],
+  [' please.'],
+];
+
+const DECISIONS = [
+  { topic: 'Pages', guess: 'Four? Or eight. Pick one.', status: 'Conflict', kind: 'conflict', next: 'Ask which count to plan for' },
+  { topic: 'Style', guess: 'Modern. You know, nice.', status: 'Unclear', kind: 'unclear', next: 'Ask for two sites they like' },
+  { topic: 'Deadline', guess: 'Sometime before Diwali', status: 'Unclear', kind: 'unclear', next: 'Agree on a calendar date' },
+  { topic: 'Orders', guess: 'Some kind of form', status: 'Confirmed', kind: 'confirmed', next: '“WhatsApp order form”' },
+  { topic: 'Budget', guess: 'About 60, probably', status: 'Confirmed', kind: 'confirmed', next: '“Budget around Rs 60,000”' },
+  { topic: 'Payment', guess: 'After launch, hopefully', status: 'Risky term', kind: 'conflict', next: 'Reply drafted: ask for an advance' },
+];
+
+const KIND_VAR = { conflict: 'var(--conf)', unclear: 'var(--vague)', confirmed: 'var(--ok)' };
+
+function Outcomes({ reviewed, className = '' }) {
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
-        <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--faint)' }}>
-          Before review · Raw WhatsApp message
-        </span>
-        <span className="font-mono-code text-xs font-medium" style={{ color: 'var(--conf)' }}>
-          6 hidden traps
-        </span>
-      </div>
-
-      <div className="mt-4 grid flex-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-        <div
-          className="rounded-xl border p-4 sm:p-5"
-          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--ink)' }}
-        >
-          <p className="font-display text-base leading-[1.9] sm:text-lg">
-            &ldquo;Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a{' '}
-            <span className="hl-unclear">modern</span>{' '}
-            <span className="hl-conflict">4-page site</span>{' '}
-            <span className="hl-unclear">quickly</span> (<span className="hl-unclear">jaldi, achha sa</span>) with a{' '}
-            <span className="hl-confirmed">WhatsApp order form</span>{' '}
-            <span className="hl-unclear">before Diwali</span>. Actually we need{' '}
-            <span className="hl-conflict">8 pages total</span>. Budget around Rs 60,000.{' '}
-            <span className="hl-conflict">Unlimited revisions</span> and{' '}
-            <span className="hl-conflict">payment after launch</span> please.&rdquo;
-          </p>
-        </div>
-
-        <div
-          className="flex flex-col justify-between rounded-xl border p-4"
-          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
-        >
-          <div>
-            <p className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
-              Why raw requests go wrong
-            </p>
-            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-              <li>• Conflicting page counts (4 vs 8) get guessed silently.</li>
-              <li>• Vague phrases (&ldquo;jaldi&rdquo;, &ldquo;achha sa&rdquo;) mean different things to each side.</li>
-              <li>• Risky payment &amp; revision clauses eat weeks of unpaid work.</li>
-              <li>• Raw email &amp; phone leak if pasted directly into AI tools.</li>
-            </ul>
+    <div className={`reading-table ${className}`}>
+      <h3>{reviewed ? 'What the message settles' : 'What you would have to guess'}</h3>
+      <dl>
+        {DECISIONS.map((d) => (
+          <div key={d.topic}>
+            <dt>{d.topic}</dt>
+            <dd>
+              {reviewed ? (
+                <>
+                  <strong style={{ color: KIND_VAR[d.kind] }}>{d.status}</strong>
+                  <span>{d.next}</span>
+                </>
+              ) : (
+                <>
+                  <span className="guess">{d.guess}</span>
+                  <span aria-hidden="true">&nbsp;</span>
+                </>
+              )}
+            </dd>
           </div>
-          <p className="mt-3 text-xs font-medium" style={{ color: 'var(--faint)' }}>
-            Compare against the verified dossier on the other side.
-          </p>
-        </div>
-      </div>
+        ))}
+      </dl>
     </div>
   );
 }
 
-function AfterContent() {
+function Sheet({ reviewed }) {
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
-        <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-          After review · Quote-verified dossier
-        </span>
-        <span className="font-mono-code tabular-nums rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: 'var(--vague-bg)', color: 'var(--vague)' }}>
-          Readiness: 24/100 · Not ready
-        </span>
-      </div>
-
-      {/* Equal-height 2x2 grid — zero vertical stagger between columns */}
-      <div className="mt-4 grid flex-1 items-stretch gap-3.5 md:grid-cols-2">
-        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-            Confirmed · Exact quote match
-          </div>
-          <p className="mt-2 font-medium">WhatsApp order form for Crumb &amp; Co</p>
-          <p className="mt-2 text-xs leading-[1.8]"><span className="hl-confirmed">&ldquo;WhatsApp order form&rdquo;</span></p>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--conf)' }}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--conf)' }}>
-            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-            Conflict held open · Never auto-resolved
-          </div>
-          <p className="mt-2 text-xs leading-[1.9]">
-            <span className="hl-conflict">&ldquo;4-page site&rdquo;</span> vs. <span className="hl-conflict">&ldquo;8 pages total&rdquo;</span>
-          </p>
-          <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>Added as #1 high-impact client question.</p>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-            <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
-            Festival date suggested · Needs confirmation
-          </div>
-          <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-            &ldquo;before Diwali&rdquo; maps to <strong>Sat, 7 Nov 2026</strong>. Confirmation question drafted.
-          </p>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-            2 PII masked + 2 Terms Guard replies
-          </div>
-          <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-            Email &amp; phone masked before AI. Polite pushback ready for &ldquo;unlimited revisions&rdquo; and &ldquo;payment after launch&rdquo;.
-          </p>
-        </div>
-      </div>
+    <div className="reading" data-reviewed={reviewed}>
+      <p className="font-display reading-letter">
+        {LETTER.map(([t, kind], i) => (
+          kind ? <span key={i} className={reviewed ? `dev-${kind}` : undefined}>{t}</span> : t
+        ))}
+      </p>
+      <Outcomes reviewed={reviewed} className="max-[859px]:hidden" />
     </div>
   );
 }
 
-/**
- * Responsive Brass Proof Curtain:
- * - Mobile (< 640px): clean full-width segmented switcher (zero mid-word clipping, zero knob over text).
- * - Desktop (>= 640px): same-cell CSS Grid overlay (zero vertical clipping), GPU translate3d() divider
- *   with handle anchored cleanly in the top header band (never covers body text), full line/stage drag.
- */
 export function ProofCurtain({ onTryExample }) {
-  const [split, setSplit] = useState(50);
-  const [mobileTab, setMobileTab] = useState('before');
+  const [split, setSplit] = useState(24);
   const [dragging, setDragging] = useState(false);
   const stageRef = useRef(null);
-  const rectRef = useRef(null);
-  const activePointerRef = useRef(null);
+  const pointerRef = useRef(null);
 
-  function updateFromClientX(clientX) {
-    const rect = rectRef.current;
-    if (!rect || rect.width <= 0) return;
-    const pct = Math.round(((clientX - rect.left) / rect.width) * 100);
-    setSplit(Math.max(0, Math.min(100, pct)));
-  }
+  const moveTo = (clientX) => {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (rect?.width) setSplit(Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)));
+  };
 
-  function handlePointerDown(e) {
-    if (activePointerRef.current !== null) return;
-    const stage = stageRef.current;
-    if (!stage) return;
-    activePointerRef.current = e.pointerId;
-    rectRef.current = stage.getBoundingClientRect();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+  const down = (e) => {
+    if (pointerRef.current !== null || e.button > 0) return;
+    pointerRef.current = e.pointerId;
+    stageRef.current?.setPointerCapture?.(e.pointerId);
     setDragging(true);
-    updateFromClientX(e.clientX);
-  }
-
-  function handlePointerMove(e) {
-    if (e.pointerId !== activePointerRef.current) return;
-    updateFromClientX(e.clientX);
-  }
-
-  function handlePointerEnd(e) {
-    if (e.pointerId !== activePointerRef.current) return;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    activePointerRef.current = null;
-    rectRef.current = null;
+    moveTo(e.clientX);
+  };
+  const move = (e) => { if (e.pointerId === pointerRef.current) moveTo(e.clientX); };
+  const end = (e) => {
+    if (e.pointerId !== pointerRef.current) return;
+    pointerRef.current = null;
     setDragging(false);
-  }
+  };
 
-  function handleKeyDown(e) {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit((s) => Math.max(0, s - 6)); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit((s) => Math.min(100, s + 6)); }
-    else if (e.key === 'Home') { e.preventDefault(); setSplit(0); }
-    else if (e.key === 'End') { e.preventDefault(); setSplit(100); }
-  }
+  const onKeyDown = (e) => {
+    const next = { ArrowLeft: split - 5, ArrowRight: split + 5, Home: 0, End: 100 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setSplit(Math.max(0, Math.min(100, next)));
+  };
+
+  const pct = Math.round(split);
 
   return (
-    <section className="mt-12" aria-labelledby="curtain-heading">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-            Before and after comparison
-          </p>
-          <h2 id="curtain-heading" className="font-display mt-1 text-3xl font-normal leading-tight sm:text-4xl">
-            Compare the raw message against the verified brief.
-          </h2>
-        </div>
-
-        {/* Desktop presets */}
-        <div className="hidden items-center gap-2 text-xs sm:flex">
-          <span className="font-mono-code tabular-nums mr-1 text-[11px]" style={{ color: 'var(--faint)' }}>
-            {split}% raw · {100 - split}% verified
-          </span>
-          <button
-            type="button"
-            onClick={() => setSplit(100)}
-            className="btn-tactile min-h-11 rounded-full border px-3.5 font-medium"
-            style={{
-              borderColor: split >= 85 ? 'var(--accent)' : 'var(--line)',
-              backgroundColor: 'var(--paper)',
-              color: split >= 85 ? 'var(--accent)' : 'var(--muted)',
-            }}
-          >
-            Raw message
-          </button>
-          <button
-            type="button"
-            onClick={() => setSplit(0)}
-            className="btn-tactile min-h-11 rounded-full border px-3.5 font-medium"
-            style={{
-              borderColor: split <= 15 ? 'var(--accent)' : 'var(--line)',
-              backgroundColor: 'var(--paper)',
-              color: split <= 15 ? 'var(--accent)' : 'var(--muted)',
-            }}
-          >
-            Verified brief
-          </button>
+    <section className="mx-auto max-w-6xl px-3 py-20 sm:px-6 sm:py-28" aria-labelledby="curtain-heading">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <h2 id="curtain-heading" className="font-display max-w-[17ch] text-4xl leading-[1.04] sm:text-[3.4rem]">
+          Same message. Two ways to read it.
+        </h2>
+        <div className="flex gap-1" role="group" aria-label="Choose a reading">
+          <button type="button" className="reading-tab" aria-pressed={pct >= 85} onClick={() => setSplit(100)}>As it arrived</button>
+          <button type="button" className="reading-tab" aria-pressed={pct <= 15} onClick={() => setSplit(0)}>After review</button>
         </div>
       </div>
 
-      {/* MOBILE (< 640px): clean full-width segmented switcher — ZERO clipping or overlap */}
-      <div className="mt-4 sm:hidden">
-        <div
-          className="grid grid-cols-2 gap-1 rounded-xl border p-1"
-          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--band)' }}
-          role="tablist"
-          aria-label="Compare raw message and verified brief"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'before'}
-            onClick={() => setMobileTab('before')}
-            className="btn-tactile min-h-11 rounded-lg text-xs font-semibold"
-            style={{
-              backgroundColor: mobileTab === 'before' ? 'var(--paper)' : 'transparent',
-              color: mobileTab === 'before' ? 'var(--ink)' : 'var(--muted)',
-            }}
-          >
-            Raw message
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'after'}
-            onClick={() => setMobileTab('after')}
-            className="btn-tactile min-h-11 rounded-lg text-xs font-semibold"
-            style={{
-              backgroundColor: mobileTab === 'after' ? 'var(--paper)' : 'transparent',
-              color: mobileTab === 'after' ? 'var(--ink)' : 'var(--muted)',
-            }}
-          >
-            Verified brief
-          </button>
-        </div>
-        <div
-          className="paper-card mt-3 rounded-2xl p-4"
-          style={{ backgroundColor: mobileTab === 'before' ? 'var(--band)' : 'var(--paper)' }}
-        >
-          {mobileTab === 'before' ? <BeforeContent /> : <AfterContent />}
-        </div>
-      </div>
-
-      {/* Screen-reader full transcript of the Before message for desktop */}
-      <p className="sr-only">
-        Raw client WhatsApp message before review: Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a modern 4-page site quickly (jaldi, achha sa) with a WhatsApp order form before Diwali. Actually we need 8 pages total. Budget around Rs 60,000. Unlimited revisions and payment after launch please.
-      </p>
-
-      {/* DESKTOP (>= 640px): Knob + hairline move together 0%–100% edge-to-edge; only inner stage clips */}
       <div
         ref={stageRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        className="paper-card relative mt-5 hidden select-none rounded-2xl sm:block"
-        style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'ew-resize' }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        className="reading-stage"
+        data-dragging={dragging}
       >
-        <div className="overflow-hidden rounded-2xl">
-          {/* Dedicated text-free top drag rail above both Before/After headers */}
-          <div
-            className="relative flex h-12 items-center border-b"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)' }}
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
-              style={{ backgroundColor: 'var(--line)' }}
-            />
-          </div>
-
-          {/* Same-cell grid comparison stage below the drag rail */}
-          <div className="relative grid">
-            <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
-              <AfterContent />
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
-              style={{
-                backgroundColor: 'var(--band)',
-                clipPath: `inset(0 ${100 - split}% 0 0)`,
-              }}
-            >
-              <BeforeContent />
-            </div>
-          </div>
+        <div className="reading-layer"><Sheet reviewed /></div>
+        <div className="reading-layer reading-raw" style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}>
+          <Sheet reviewed={false} />
         </div>
-
-        {/* Zero-width anchor overlay: circular knob and vertical brass hairline travel edge-to-edge 0%–100% with 0px page overflow */}
-        <div
-          className="pointer-events-none absolute bottom-0 top-0 z-20 w-0"
-          style={{ left: `${split}%` }}
-        >
-          <div
-            className="absolute bottom-0 left-0 top-6 w-0.5 -translate-x-1/2"
-            style={{ backgroundColor: 'var(--accent-hi)' }}
-          />
+        <div className="reading-bar" style={{ left: `${split}%` }}>
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Drag to compare raw client message and verified BriefReady brief"
+            aria-label="Compare the message as it arrived with the review"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={split}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
-            onKeyDown={handleKeyDown}
-            className="pointer-events-auto absolute left-0 top-6 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-md"
-            style={{
-              backgroundColor: 'var(--walnut)',
-              borderColor: 'var(--accent-hi)',
-              color: '#f3e2bd',
-              cursor: dragging ? 'grabbing' : 'ew-resize',
-              touchAction: 'none',
-            }}
+            aria-valuenow={pct}
+            aria-valuetext={`${pct}% as it arrived, ${100 - pct}% after review`}
+            onKeyDown={onKeyDown}
+            className="reading-knob"
           >
             <GripVertical className="size-4" aria-hidden="true" />
           </div>
         </div>
       </div>
 
-      {onTryExample && (
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            onClick={onTryExample}
-            className="btn-tactile min-h-11 text-xs font-semibold underline underline-offset-4"
-            style={{ color: 'var(--accent)' }}
-          >
-            Load this Hinglish request into the composer
-          </button>
-        </div>
-      )}
+      {/* Narrow screens: the list sits below and switches with the bar, so nothing cuts through it. */}
+      <Outcomes reviewed={split < 50} className="reading-below min-[860px]:hidden" />
+
+      <div className="mt-4 flex justify-end">
+        <button type="button" onClick={onTryExample} className="quiet-btn underline underline-offset-4">
+          Put this message on the desk
+        </button>
+      </div>
     </section>
   );
 }

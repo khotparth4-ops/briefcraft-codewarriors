@@ -39,6 +39,7 @@ export function App() {
   const [domain, setDomain] = useState('auto');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingText, setPendingText] = useState('');
 
   // Active workspace session state
   const [session, setSession] = useState(null);
@@ -82,6 +83,7 @@ export function App() {
 
   async function runAnalysis(textToUse = requestText, domainToUse = domain) {
     const clean = textToUse.trim();
+    setPendingText(clean);
     if (clean.length < 20) {
       setError('Please enter at least 20 characters so BriefReady has enough detail to review.');
       return;
@@ -315,13 +317,13 @@ export function App() {
           setText={setRequestText}
           domain={domain}
           setDomain={setDomain}
-          onSubmit={() => runAnalysis()}
+          onSubmit={runAnalysis}
           error={error}
           isSubmitting={isSubmitting}
         />
       )}
 
-      <ReviewingModal open={isSubmitting} />
+      <ReviewingModal open={isSubmitting} text={pendingText} />
 
       <HistoryDrawer
         open={historyOpen}

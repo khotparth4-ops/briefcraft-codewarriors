@@ -324,8 +324,9 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-            Editable final brief · {result?.lens?.name}
+          <h2 className="font-display text-2xl leading-tight">The brief</h2>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+            Edit any part of it.
           </p>
           {result?.readiness && (
             <span className="font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
@@ -365,7 +366,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
             return (
             <section key={sec.key} className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--accent)' }}>
+                <h3 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>
                   {sec.title}
                 </h3>
                 <div className="no-print flex items-center gap-1.5">
@@ -373,7 +374,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                     type="button"
                     onClick={() => copyText(secCopyKey, secMarkdown)}
                     aria-label={`Copy ${sec.title}`}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium"
                     style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
                   >
                     {copiedKey === secCopyKey ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
@@ -382,7 +383,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                   <button
                     type="button"
                     onClick={() => addSectionItem(sec.key)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium"
                     style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
                   >
                     <Plus className="size-3" />
@@ -423,10 +424,10 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                     <li key={p.id} className="flex items-center justify-between gap-3" style={{ color: 'var(--muted)' }}>
                       <span className="min-w-0 flex-1">{p.label}</span>
                       <span
-                        className="font-mono-code shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold"
+                        className="font-mono-code shrink-0 rounded px-2 py-0.5 text-xs font-semibold"
                         style={{ backgroundColor: 'var(--miss-bg)', color: 'var(--miss)' }}
                       >
-                        {p.value || 'TO BE CONFIRMED'}
+                        {p.value || 'To be confirmed'}
                       </span>
                     </li>
                   ))}
@@ -445,13 +446,13 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           {brief.assumptions?.length > 0 && (
             <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--rev)' }}>
+                <h3 className="text-base font-semibold" style={{ color: 'var(--rev)' }}>
                   Assumptions ({brief.assumptions.length})
                 </h3>
                 <button
                   type="button"
                   onClick={() => copyText('sec-assumptions', ['## Assumptions (Requires Approval)', ...brief.assumptions.map((a) => `- ${typeof a === 'string' ? a : a.text} [REQUIRES APPROVAL]`)].join('\n'))}
-                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium"
                   style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
                 >
                   {copiedKey === 'sec-assumptions' ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
@@ -463,7 +464,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                   <li key={i} className="flex flex-wrap items-center gap-2" style={{ color: 'var(--muted)' }}>
                     <span>{typeof a === 'string' ? a : a.text}</span>
                     <span
-                      className="font-mono-code rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                      className="font-mono-code rounded px-1.5 py-0.5 text-xs font-semibold"
                       style={{ backgroundColor: 'var(--rev-bg)', color: 'var(--rev)' }}
                     >
                       Requires approval
@@ -477,13 +478,13 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           {brief.openDecisions?.length > 0 && (
             <section className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase" style={{ color: 'var(--vague)' }}>
+                <h3 className="text-base font-semibold" style={{ color: 'var(--vague)' }}>
                   Open decisions before kickoff ({brief.openDecisions.length})
                 </h3>
                 <button
                   type="button"
                   onClick={() => copyText('sec-open', ['## Open Decisions', ...brief.openDecisions.map((d) => `- ${d}`)].join('\n'))}
-                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-[11px] font-medium"
+                  className="no-print inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium"
                   style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--muted)' }}
                 >
                   {copiedKey === 'sec-open' ? <Check className="size-3" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3" />}
@@ -505,12 +506,12 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Code2 className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <Code2 className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
             <div>
-              <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-                Synced build prompt · {acceptedCount > 0 ? `${acceptedCount} accepted reply change${acceptedCount === 1 ? '' : 's'} included` : 'Confirmed facts only'}
+              <h3 className="font-display text-2xl leading-tight font-normal">Prompt for a developer or AI coding tool</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+                {acceptedCount > 0 ? `Includes ${acceptedCount} accepted reply change${acceptedCount === 1 ? '' : 's'}.` : 'Built from confirmed facts only.'}
               </p>
-              <h3 className="font-display text-xl font-normal">Prompt for developer or AI coding tool</h3>
             </div>
           </div>
           <button
@@ -525,6 +526,9 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
         </div>
 
         <pre
+            tabIndex={0}
+            role="region"
+            aria-label="Build prompt"
           className="font-mono-code mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border p-3.5 text-xs leading-relaxed"
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}
         >
