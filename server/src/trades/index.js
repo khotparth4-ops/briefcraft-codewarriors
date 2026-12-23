@@ -14,10 +14,10 @@ import tailor from './data/tailor.json' with { type: 'json' };
 
 export const TRADES = [bakery, carpenter, caterer, decorator, garage, gifting, installer, movers, photographer, printing, salon, tailor];
 
-/** "A website for our bakery" is a website, not a cake order. */
-const DIGITAL = /(?<![\p{L}])(?:website|web ?site|webpage|web page|landing page|web ?app|mobile app|android app|ios app|app|application|software|e-?commerce|online store|shopify|wordpress|portal|dashboard|saas|crm|erp|pitch deck)(?![\p{L}])/iu;
-/** Words that also appear in shop orders ("kuch logo ke liye", "2 reels"), so they only count when the trade is a weak guess. */
-const MAYBE_DIGITAL = /(?<![\p{L}])(?:site|portfolio|admin panel|engine|system|online|reels?|youtube|logo(?!\s+(?:ke|ko|ka|ki|ne))|slides|ai)(?![\p{L}])/iu;
+/** "A site for our bakery" is a website, not a cake order; "site pe aake measurement lo" is a visit, and "logo ke liye" means people. */
+const DIGITAL = /(?<![\p{L}])(?:website|web ?site|webpage|web page|landing page|web ?app|mobile app|android app|ios app|app|application|software|e-?commerce|online store|shopify|wordpress|portal|dashboard|saas|crm|erp|pitch deck|portfolio site|admin panel|(?<!(?:on|at|event|building|construction|work)[ -])site(?!\s*(?:pe|par|per|visit|measurement|address|location|engineer|work))|logo(?!\s+(?:ke|ko|ka|ki|ne)(?![\p{L}])))(?![\p{L}])/iu;
+/** Words that also appear in shop orders, so they only count when the trade is a weak guess. */
+const MAYBE_DIGITAL = /(?<![\p{L}])(?:portfolio|engine|system|online|slides|ai)(?![\p{L}])/iu;
 const WHY = {
   price: 'This changes the price of the order.',
   date: 'This changes when the order can be ready.',

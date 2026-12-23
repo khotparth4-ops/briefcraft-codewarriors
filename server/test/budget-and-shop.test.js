@@ -87,3 +87,29 @@ test('details the client did state are not asked again', async () => {
   const titles = out.analysis.requirements.map((r) => r.title);
   assert.ok(!titles.includes('Exact pages or screens') && !titles.includes('Content and asset ownership'), titles.join());
 });
+
+test('a website for a shop is a website, whatever the shop sells', () => {
+  for (const text of [
+    'We need a 5 page site for our bakery with a cake gallery. Budget is Rs 40,000.',
+    'Tailor shop ke liye site banana hai, blouse aur kurti ke photos ke saath.',
+    'Need a site for my catering business: menu, 200 guests booking form, gallery.',
+    'Flex printing shop ke liye 4 page ka site chahiye, visiting card order form bhi.',
+    'Photographer portfolio site with wedding albums and a booking form.',
+    'Bakery ke liye logo aur menu card design chahiye, cake theme.',
+  ]) assert.notEqual(detectLens(text).id, 'vendor', text);
+  for (const text of [
+    'Wardrobe banana hai 7x8 ft, sagwan ply, site pe aake measurement le lo.',
+    'Birthday cake 2 kg chocolate, Sunday shaam tak.',
+    'Flex banner 10x4 ft chahiye, design hum bhej denge.',
+    'Wedding photography 17 Jan, 2 photographers, album aur 3 reels bhi.',
+  ]) assert.equal(detectLens(text).id, 'vendor', text);
+});
+
+test('a Hinglish shop order asks the AI for questions in Hinglish', async () => {
+  const sent = [];
+  const ai = { name: 'f', model: 'f', async generateJson(req) { sent.push(req.systemPrompt); return { model: 'f', text: JSON.stringify({ overview: '', questions: [], requirements: [{ category: 'deliverable', status: 'confirmed', title: 'Blouse', detail: '', quotes: ['2 blouse'] }] }) }; } };
+  await analyzeRequest('Bhaiya 2 blouse silwane hain, kapda main dungi.', { provider: ai });
+  assert.match(sent[1], /in Hinglish/);
+  await analyzeRequest('Need a 5 page website for my clinic please.', { provider: ai });
+  assert.doesNotMatch(sent[3], /in Hinglish/);
+});

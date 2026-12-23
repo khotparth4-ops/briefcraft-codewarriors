@@ -76,7 +76,7 @@ const CommunicateSchema = z.object({
   })),
 });
 
-function buildCommunicatePrompt({ projectTitle, lensInfo, confirmed, open, contradictions }) {
+function buildCommunicatePrompt({ inHinglish, projectTitle, lensInfo, confirmed, open, contradictions }) {
   const confirmedLines = confirmed.length
     ? confirmed.map((r) => `- [${r.id}] ${r.title}: ${r.detail} (quote: "${r.evidence[0]?.quote || ''}")`).join('\n')
     : '- None confirmed yet.';
@@ -89,9 +89,10 @@ function buildCommunicatePrompt({ projectTitle, lensInfo, confirmed, open, contr
     systemPrompt: `You are BriefCraft's second-pass communication assistant.
 Rules:
 1. Write "overview" strictly from the CONFIRMED points below — never invent or assume anything from open items. If 0 items are confirmed, state that clearly.
-2. Turn the OPEN items and CONFLICTS into concise, polite, plain-English client questions linked by "relatedIds". The client is not technical: no jargon such as "tech stack" or "framework".
+2. Turn the OPEN items and CONFLICTS into concise, polite client questions linked by "relatedIds". The client is not technical: no jargon such as "tech stack" or "framework".
 3. Keep one question per open item, and only ask what that item asks.
-4. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
+4. Write the questions in ${inHinglish ? 'Hinglish (simple Hindi in Latin letters), the way the customer writes' : 'English'}. The overview is always in English.
+5. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
     userPrompt: `Project: ${projectTitle} (${lensInfo.name})\n\nCONFIRMED:\n${confirmedLines}\n\nOPEN / CONFLICTS:\n${openLines}`,
   };
 }
@@ -378,6 +379,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
       const confirmed = requirements.filter((r) => r.status === 'confirmed');
       const open = requirements.filter((r) => r.status !== 'confirmed');
       const { systemPrompt, userPrompt } = buildCommunicatePrompt({
+        inHinglish: lensInfo.id === 'vendor' && hinglish,
         projectTitle,
         lensInfo,
         confirmed,
