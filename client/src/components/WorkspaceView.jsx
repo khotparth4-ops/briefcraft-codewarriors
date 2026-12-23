@@ -65,7 +65,7 @@ export function WorkspaceView({
           <button
             type="button"
             onClick={onEditRequest}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
             <Edit3 className="size-3.5" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function WorkspaceView({
             type="button"
             disabled={isSubmitting}
             onClick={onReanalyse}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
             <RefreshCw className={`size-3.5 ${isSubmitting ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -97,11 +97,12 @@ export function WorkspaceView({
               type="button"
               aria-current={active ? 'step' : undefined}
               onClick={() => setStage(t.id)}
-              className="flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors sm:text-sm"
+              className="btn-tactile flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold sm:text-sm"
               style={{
                 backgroundColor: active ? 'var(--btn-bg)' : 'var(--paper)',
                 color: active ? 'var(--btn-fg)' : 'var(--ink)',
                 borderColor: active ? 'var(--btn-bg)' : 'var(--line)',
+                boxShadow: active ? 'inset 0 -2px 0 var(--accent-hi)' : 'none',
               }}
             >
               <span className="flex min-w-0 items-center gap-2">

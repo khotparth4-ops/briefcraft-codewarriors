@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { ReadinessNeedleGauge } from './ReadinessNeedleGauge.jsx';
 
 const STATUS_META = {
   confirmed: { label: 'Confirmed', color: 'var(--ok)', bg: 'var(--ok-bg)' },
@@ -108,56 +109,27 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
         </div>
       )}
 
-      {/* Readiness Score Card with Editorial Semicircular Gauge */}
-      <section
-        className="rounded-2xl border p-5"
-        style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
-      >
+      {/* Readiness Score Card with Calibrated Analog Brass-Needle Gauge */}
+      <section className="paper-card rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
-              Readiness score · {result?.lens?.name || 'General'}
+              Readiness instrument · {result?.lens?.name || 'General'}
             </p>
-            <div className="mt-1 flex items-baseline gap-3">
-              <span className="font-display tabular-nums text-4xl font-normal" style={{ color: scoreColor }}>
-                {readiness.score}
-                <span className="text-lg" style={{ color: 'var(--faint)' }}>/100</span>
-              </span>
-              <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                style={{ backgroundColor: 'var(--band)', color: scoreColor }}
-              >
-                {readiness.label}
-              </span>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+            <h2 className="font-display mt-1 text-2xl font-normal sm:text-3xl">
+              {readiness.label}
+            </h2>
+            <p className="text-pretty mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
               {result?.analysis?.summary || 'Review each confirmed fact, gap, and conflict below before quoting or building.'}
             </p>
           </div>
 
-          {/* Semicircular Dial Gauge */}
-          <div className="flex shrink-0 flex-col items-center gap-1">
-            <svg viewBox="0 0 120 70" className="h-16 w-28" aria-hidden="true">
-              <path
-                d="M 12 60 A 48 48 0 0 1 108 60"
-                fill="none"
-                stroke="var(--band)"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 12 60 A 48 48 0 0 1 108 60"
-                fill="none"
-                stroke={scoreColor}
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={`${Math.max(3, (readiness.score / 100) * 150.8)} 151`}
-              />
-            </svg>
-            <div className="font-mono-code tabular-nums text-[11px]" style={{ color: 'var(--faint)' }}>
-              {readiness.confirmedCount} of {readiness.totalCount} confirmed
-            </div>
-          </div>
+          <ReadinessNeedleGauge
+            score={readiness.score}
+            label={readiness.label}
+            confirmedCount={readiness.confirmedCount}
+            totalCount={readiness.totalCount}
+          />
         </div>
 
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">

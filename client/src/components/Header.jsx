@@ -1,8 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { History, Moon, Sun, FileCheck2, LogIn, LogOut } from 'lucide-react';
 
 export function Header({
   theme,
-  onToggleTheme,
+  onSetTheme,
   health,
   historyCount,
   onOpenHistory,
@@ -13,22 +14,49 @@ export function Header({
   onSignOut,
 }) {
   const isLive = health?.mode === 'live';
+  const progressBarRef = useRef(null);
+
+  // Compositor-only scroll-progress brass hairline (mutates transform directly via ref; zero React re-renders)
+  useEffect(() => {
+    const bar = progressBarRef.current;
+    if (!bar) return undefined;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   return (
     <header
-      className="no-print sticky top-0 z-30 border-b backdrop-blur-sm"
-      style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)', borderColor: 'var(--line)' }}
+      className="no-print sticky top-0 z-30"
+      style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 94%, transparent)', backdropFilter: 'blur(10px)' }}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={onGoHome}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-1 text-left transition-opacity hover:opacity-80"
+            className="btn-tactile flex min-h-11 items-center gap-2 rounded-lg px-1 text-left"
           >
             <FileCheck2 className="size-5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <span className="font-display text-lg font-medium sm:text-xl">BriefReady</span>
+            <span className="font-display text-xl font-normal sm:text-2xl">BriefReady</span>
           </button>
+
           <span
             className="hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium md:inline-flex"
             style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--paper)' }}
@@ -41,6 +69,7 @@ export function Header({
             />
             {isLive ? 'Live AI' : 'Quick Check'}
           </span>
+
           {!user && (
             <span
               className="font-mono-code hidden rounded-full border px-2 py-0.5 text-[10px] uppercase lg:inline-flex"
@@ -56,13 +85,13 @@ export function Header({
             type="button"
             onClick={onOpenHistory}
             aria-label="Open history drawer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors sm:px-3"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium sm:px-3"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
             <History className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline">History</span>
             {historyCount > 0 && (
-              <span className="tabular-nums rounded-full px-1.5 py-0.5 text-xs" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+              <span className="font-mono-code tabular-nums rounded-full px-1.5 py-0.5 text-xs" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
                 {historyCount}
               </span>
             )}
@@ -74,7 +103,7 @@ export function Header({
               onClick={onSignOut}
               title={`Signed in as ${user.email || user.displayName} — click to sign out`}
               aria-label="Sign out"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
             >
               {user.photoURL ? (
@@ -90,7 +119,7 @@ export function Header({
               onClick={onSignIn}
               title={firebaseReady ? 'Optional Google sign-in via Firebase' : 'Guest mode active — configure VITE_FIREBASE_* to enable optional Google sign-in'}
               aria-label="Sign in with Google (optional)"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
             >
               <LogIn className="size-4" aria-hidden="true" />
@@ -98,16 +127,36 @@ export function Header({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex size-11 items-center justify-center rounded-lg border transition-colors"
-            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
-          >
-            {theme === 'dark' ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
-          </button>
+          {/* Segmented Light/Dark brass pill toggle */}
+          <div className="theme-pill" role="group" aria-label="Color theme">
+            <button
+              type="button"
+              aria-label="Light editorial theme"
+              aria-pressed={theme === 'light'}
+              onClick={() => onSetTheme('light')}
+            >
+              <Sun className="size-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Dark walnut desk theme"
+              aria-pressed={theme === 'dark'}
+              onClick={() => onSetTheme('dark')}
+            >
+              <Moon className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* Signature walnut-and-brass architectural ribbon */}
+      <div className="walnut-ribbon relative overflow-hidden">
+        <div
+          ref={progressBarRef}
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[2px] origin-left"
+          style={{ backgroundColor: '#f3e2bd', transform: 'scaleX(0)' }}
+        />
       </div>
     </header>
   );

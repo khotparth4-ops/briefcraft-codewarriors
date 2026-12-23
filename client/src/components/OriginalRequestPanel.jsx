@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 
 /**
@@ -45,6 +45,12 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
     return flat;
   }, [result, text]);
 
+  useEffect(() => {
+    if (!activeItemId) return;
+    const target = document.getElementById(`src-quote-${activeItemId}`);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [activeItemId]);
+
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -57,8 +63,7 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
 
   return (
     <aside
-      className="no-print rounded-2xl border p-4 lg:sticky lg:top-20"
-      style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+      className="paper-card no-print rounded-2xl p-4 lg:sticky lg:top-24"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
@@ -96,6 +101,7 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
           seg.mark ? (
             <button
               key={`${seg.mark.id}-${i}`}
+              id={`src-quote-${seg.mark.id}`}
               type="button"
               onClick={() => onSelectHighlight(seg.mark)}
               title={seg.mark.title}

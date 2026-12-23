@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeBriefLink, decodeBriefHash } from '../../client/src/lib/briefLink.js';
 import { generateBuildPrompt } from '../../client/src/lib/buildPrompt.js';
+import { scanPreflight } from '../../client/src/lib/preflightRadar.js';
 
 test('encodeBriefLink and decodeBriefHash round-trip cleanly with zero data loss', async () => {
   const sampleBrief = {
@@ -72,4 +73,14 @@ test('generateBuildPrompt includes accepted reply changes and keeps open/pending
   assert.match(prompt, /\[CONFLICT\] "3 pages" vs\. "7 pages"/);
   assert.match(prompt, /\[PENDING REPLY\] Blog module/);
   assert.doesNotMatch(prompt, /## Accepted Follow-Up Changes[\s\S]*Blog module[\s\S]*## Open Decisions/);
+});
+
+test('scanPreflight (0ms Pre-Flight Risk Radar) detects vague Hinglish, risks, dates, PII, and count conflicts', () => {
+  const res = scanPreflight('Bhai accha sa 4-page site jaldi before Diwali, actually 8 pages total, unlimited revisions and payment after launch. Call +91 98220 44556.');
+  assert.ok(res.vague.length >= 2);
+  assert.ok(res.risks.length >= 2);
+  assert.ok(res.dates.length >= 1);
+  assert.equal(res.conflicts.length, 1);
+  assert.equal(res.piiCount, 1);
+  assert.ok(res.total >= 7);
 });

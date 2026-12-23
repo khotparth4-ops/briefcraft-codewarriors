@@ -51,6 +51,10 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.dataset.view = session ? 'workspace' : 'landing';
+  }, [session]);
+
+  useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth({ mode: 'quick_check' }));
   }, []);
 
@@ -240,7 +244,7 @@ export function App() {
     <div className="min-h-dvh">
       <Header
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onSetTheme={setTheme}
         health={health}
         historyCount={history.length}
         onOpenHistory={() => setHistoryOpen(true)}

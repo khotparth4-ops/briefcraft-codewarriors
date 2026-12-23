@@ -3,53 +3,63 @@
 :root,
 html[data-theme="light"] {
   --bg: #f6f1e7;
-  --band: #ece4d4;
+  --band: #ede6d8;
   --paper: #fdfaf4;
   --ink: #191612;
-  --muted: #554b3e;
-  --faint: #6c6152;
+  --muted: #52493d;
+  --faint: #6b6153;
   --line: #d4c8b4;
   --accent: #8a5a12;
+  --accent-hi: #c8a15a;
   --accent-soft: rgb(138 90 18 / 0.1);
+  --walnut: #3b2617;
+  --walnut-deep: #24160d;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.72) inset, 0 1px 2px rgb(60 40 15 / 0.08), 0 14px 30px -18px rgb(60 40 15 / 0.34);
   --btn-bg: #191612;
   --btn-fg: #fdfaf4;
   --btn-hover: #2e2820;
-  --ok: #1d6b29;
-  --ok-bg: #d9f0d5;
+  --ok: #1f702b;
+  --ok-bg: #d4efd0;
   --vague: #8f5400;
-  --vague-bg: #fbe6bf;
+  --vague-bg: #fbe5bd;
   --miss: #a3420f;
-  --miss-bg: #f8ddc9;
+  --miss-bg: #f8dcc8;
   --conf: #a8261b;
-  --conf-bg: #f7d8d3;
-  --rev: #6d2f99;
-  --rev-bg: #eddaf9;
+  --conf-bg: #f6d6d1;
+  --rev: #7430a3;
+  --rev-bg: #ecd7f8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --bg: #161310;
-  --band: #221c16;
-  --paper: #1e1914;
+  --bg: #171411;
+  --band: #2a2018;
+  --paper: #211c17;
   --ink: #f3eadb;
   --muted: #c2b6a2;
-  --faint: #a1947d;
-  --line: #3a3127;
+  --faint: #a3967f;
+  --line: #3d342a;
   --accent: #e5b869;
-  --accent-soft: rgb(229 184 105 / 0.12);
+  --accent-hi: #e5b869;
+  --accent-soft: rgb(229 184 105 / 0.13);
+  --walnut: #2e1d11;
+  --walnut-deep: #140d08;
+  --shadow: 0 1px 0 rgb(255 240 210 / 0.05) inset, 0 18px 38px -22px rgb(0 0 0 / 0.9);
   --btn-bg: #f3e2bd;
-  --btn-fg: #161310;
-  --btn-hover: #faeed6;
+  --btn-fg: #191612;
+  --btn-hover: #f9edd5;
   --ok: #8fd39a;
-  --ok-bg: #1d3822;
-  --vague: #f0be6c;
-  --vague-bg: #402f17;
-  --miss: #f09c64;
-  --miss-bg: #402515;
-  --conf: #f08d80;
-  --conf-bg: #431f1a;
+  --ok-bg: #1f3a24;
+  --vague: #efbd6b;
+  --vague-bg: #43311a;
+  --miss: #ee9a62;
+  --miss-bg: #432717;
+  --conf: #ef8a7c;
+  --conf-bg: #45201b;
   --rev: #d9a9f3;
-  --rev-bg: #362242;
+  --rev-bg: #3b2547;
   color-scheme: dark;
 }
 
@@ -57,6 +67,7 @@ html {
   background-color: var(--bg);
   color: var(--ink);
   font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -65,14 +76,90 @@ body {
   overflow-x: clip;
   background-color: var(--bg);
   color: var(--ink);
+  font-size: 15.5px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(229 184 105 / 0.42);
+  color: inherit;
 }
 
 .font-display {
   font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.015em;
 }
 
 .font-mono-code {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Signature walnut-and-brass architectural ribbon beneath the sticky header */
+.walnut-ribbon {
+  height: 12px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 235 200 / 0.03) 0px,
+      rgb(255 235 200 / 0.03) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, #4b311e 0%, #311f12 58%, #22140b 100%);
+  border-bottom: 1.5px solid var(--accent-hi);
+  transition: transform 240ms var(--ease-out);
+  transform-origin: top;
+}
+
+html[data-view="workspace"] .walnut-ribbon {
+  transform: scaleY(0.45);
+}
+
+/* Archival paper elevation */
+.paper-card {
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+/* Emil Kowalski tactile button press detent */
+.btn-tactile {
+  transition: transform 150ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-tactile-lift:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .btn-tactile-lift:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Scroll-triggered editorial reveals (compositor-only: transform & opacity) */
+.reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 520ms var(--ease-instrument), transform 520ms var(--ease-instrument);
+}
+
+.reveal-item[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.brass-rule-sweep {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 680ms var(--ease-instrument);
+}
+
+.brass-rule-sweep[data-visible="true"] {
+  transform: scaleX(1);
 }
 
 /* Status highlight underlines: distinguishable by BOTH color and line style (colorblind & print accessible) */
@@ -105,10 +192,70 @@ body {
   text-underline-offset: 3px;
 }
 
+/* Forensic Proof-Brackets on active highlighted quote (from Judge synthesis of Concept A) */
 .hl-active {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
   border-radius: 3px;
+  position: relative;
+}
+
+.hl-active::before {
+  content: "\300C";
+  color: var(--accent);
+  font-weight: 700;
+  margin-right: 1px;
+}
+
+.hl-active::after {
+  content: "\300D";
+  color: var(--accent);
+  font-weight: 700;
+  margin-left: 1px;
+}
+
+/* Segmented Light/Dark brass pill toggle */
+.theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background-color: var(--band);
+  border: 1px solid var(--line);
+}
+
+.theme-pill button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.theme-pill button:active {
+  transform: scale(0.94);
+}
+
+.theme-pill button[aria-pressed="true"] {
+  background-color: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+}
+
+@media (max-width: 639px) {
+  .theme-pill button {
+    width: 38px;
+    height: 38px;
+  }
+  .theme-pill button[aria-pressed="true"] {
+    display: none;
+  }
 }
 
 :focus-visible {
@@ -117,6 +264,15 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal-item,
+  .brass-rule-sweep {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
@@ -124,7 +280,9 @@ body {
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .walnut-ribbon,
+  .theme-pill {
     display: none !important;
   }
   body {
