@@ -49,7 +49,11 @@ Rules:
 3. A point may ONLY be "confirmed" if the client explicitly stated it; you MUST include the exact verbatim substring(s) in "quotes".
 4. Never invent budgets, deadlines, tech stacks, or counts. If missing, set status="missing" and quotes=[].
 5. Flag contradictions as separate entries in "contradictions" with both exact quotes (quoteA and quoteB). Never resolve them.
-6. Return strictly valid JSON matching:
+6. "detail" only restates what the quote says. Never add a purpose, reason, audience or extra item the client did not write.
+7. Style, speed and quality words (modern, simple, quickly, accha sa, jaldi, ...) are always "unclear". Keep them out of confirmed points and out of "summary".
+8. If the client says the price will be decided later, the budget is "unclear", not confirmed.
+9. "clarificationNeeded" is a plain question a non-technical client can answer. Ask about domain name and hosting, never about frameworks or tech stacks.
+10. Return strictly valid JSON matching:
 {
   "projectTitle": string,
   "summary": string,
@@ -84,10 +88,31 @@ function buildCommunicatePrompt({ projectTitle, lensInfo, confirmed, open, contr
     systemPrompt: `You are BriefCraft's second-pass communication assistant.
 Rules:
 1. Write "overview" strictly from the CONFIRMED points below — never invent or assume anything from open items. If 0 items are confirmed, state that clearly.
-2. Turn the OPEN items and CONFLICTS into concise, polite, plain-English client questions linked by "relatedIds".
-3. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
+2. Turn the OPEN items and CONFLICTS into concise, polite, plain-English client questions linked by "relatedIds". The client is not technical: no jargon such as "tech stack" or "framework".
+3. Keep one question per open item, and only ask what that item asks.
+4. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
     userPrompt: `Project: ${projectTitle} (${lensInfo.name})\n\nCONFIRMED:\n${confirmedLines}\n\nOPEN / CONFLICTS:\n${openLines}`,
   };
+}
+
+const CONCRETE = /\d|https?:|www\.|\b(?:red|blue|green|white|black|yellow|orange|purple|pink|gold|grey|gray|brown|navy|teal|maroon|cream|beige|font|logo|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|diwali|holi|christmas|eid|lakhs?|lac|hazaa?r|thousand|crore)\b/i;
+const touches = (ev, spans) => ev.spans.some((s) => spans.some((o) => s.start < o.end && o.start < s.end));
+
+/** A quote can be real and still settle nothing. Returns why such a point must stay open, or null. */
+function holdReason({ category, evidence, vagueTerms, riskFlags }) {
+  const vague = vagueTerms.filter((v) => evidence.some((ev) => touches(ev, v.spans)));
+  const onlyVague = evidence.every((ev) => vagueTerms.some((v) => v.quote.toLowerCase() === ev.quote.toLowerCase()));
+  const sameTopic = vague.some((v) => v.category === category) && !evidence.some((ev) => CONCRETE.test(ev.quote));
+  if (vague.length > 0 && (onlyVague || sameTopic)) {
+    return {
+      question: [...new Set(vague.map((v) => v.question))].join(' '),
+      flag: 'Held as Unclear: relies only on vague wording.',
+    };
+  }
+  if (category === 'budget' && riskFlags.some((f) => f.id === 'price_later' && evidence.some((ev) => touches(ev, f.spans)))) {
+    return { question: 'What budget amount or range should we plan for before work starts?', flag: 'Held as Unclear: the price is left for later.' };
+  }
+  return null;
 }
 
 function buildQuestions({ requirements, contradictions }) {
@@ -227,12 +252,13 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
         flags.push(`Dropped ${rejected.length} unverified quote(s).`);
       }
 
-      // Guard: if a confirmed item ONLY quotes a vague term, hold it as Unclear.
-      if (status === 'confirmed' && verified.length > 0) {
-        const onlyVague = verified.every((ev) => vagueTerms.some((v) => v.quote.toLowerCase() === ev.quote.toLowerCase()));
-        if (onlyVague) {
+      let clarification = item.clarificationNeeded;
+      if (status === 'confirmed') {
+        const held = holdReason({ category: item.category, evidence: verified, vagueTerms, riskFlags });
+        if (held) {
           status = 'unclear';
-          flags.push('Held as Unclear: relies only on vague wording.');
+          clarification = held.question;
+          flags.push(held.flag);
         }
       }
 
@@ -243,7 +269,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
         title: item.title,
         detail: item.detail || item.title,
         evidence: verified,
-        clarificationNeeded: status === 'confirmed' ? '' : (item.clarificationNeeded || `Please clarify ${item.title.toLowerCase()}.`),
+        clarificationNeeded: status === 'confirmed' ? '' : (clarification || `Please clarify ${item.title.toLowerCase()}.`),
         impact: item.impact,
         whyItMatters: item.whyItMatters,
         flags,
@@ -352,7 +378,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
         open,
         contradictions,
       });
-      const commRes = await provider.generateJson({ systemPrompt, userPrompt: maskText(userPrompt, pii), budgetMs: timeLeft() });
+      const commRes = await provider.generateJson({ systemPrompt, userPrompt: maskText(userPrompt, pii), budgetMs: Math.min(timeLeft(), 12000) });
       const comm = unmaskDeep(CommunicateSchema.parse(parseJsonStrict(commRes.text)), pii);
       aiCalls += 1;
       if (confirmed.length > 0 && comm.overview.trim()) {

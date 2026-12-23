@@ -84,7 +84,7 @@ export function computeReadiness({ requirements = [], contradictions = [] }) {
   const responsibility = hasResponsibility ? 15 : 0;
 
   // 5. Budget / technical specification (0-15)
-  const hasBudget = hasConfirmed((r) => r.category === 'budget' || r.field === 'budget');
+  const hasBudget = hasConfirmed((r) => (r.category === 'budget' || r.field === 'budget') && !(r.evidence?.length > 0 && !r.evidence.some((e) => /\d|\b(?:lakhs?|lac|hazaa?r|thousand|crore)\b/i.test(e.quote))));
   const hasTech = hasConfirmed((r) => ['technical', 'constraint', 'design'].includes(r.category));
   const technical = (hasBudget ? 7.5 : 0) + (hasTech ? 7.5 : 0);
 

@@ -27,7 +27,7 @@ const RISK_RULES = [
   },
   {
     id: 'price_later',
-    re: /\b(?:rate\s+baad\s+mein|price\s+(?:later|afterwards)|decide\s+(?:the\s+)?(?:price|budget|rate)\s+later|we'?ll\s+figure\s+out\s+payment\s+later)\b/gi,
+    re: /\b(?:(?:rate|price|budget|paisa|paise)\s+baad\s+(?:mein|me)|price\s+(?:later|afterwards)|decide\s+(?:the\s+)?(?:price|budget|rate)\s+later|we'?ll\s+figure\s+out\s+payment\s+later)\b/gi,
     label: 'Price deferred until later',
     why: 'Starting work without an agreed fee almost always leads to disputes at handover.',
     suggestedReply: 'Happy to move quickly — let us lock the exact fee and advance in writing before work begins.',
