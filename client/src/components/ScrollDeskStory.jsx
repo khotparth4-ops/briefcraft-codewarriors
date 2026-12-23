@@ -672,7 +672,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x100b08, 1);
     renderer.toneMapping = THREE.AgXToneMapping;
-    renderer.toneMappingExposure = 0.82;
+    renderer.toneMappingExposure = 0.86;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -847,7 +847,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     });
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.54, 0.42, 32, 1, true), shadeMat);
     shade.position.set(-2.25, 2.24, -1.30);
-    shade.castShadow = true;
+    shade.castShadow = false; // Glass shade around bulb should not cast an opaque dark disc shadow
 
     const shadeCap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), brassMat);
     shadeCap.position.set(-2.25, 2.40, -1.30);
@@ -1164,15 +1164,15 @@ export function ScrollDeskStory({ onFocusComposer }) {
     };
 
     const applyTimeline = (p, t, dt) => {
-      // Smooth tungsten warm-up / cool-down with restrained photographic exposure
-      lampSpot.intensity = lerp(0, 24, lampAmt);
-      bulbLight.intensity = lerp(0, 3.5, lampAmt);
-      hemi.intensity = lerp(0.09, 0.22, lampAmt);
-      rimLight.intensity = lerp(0.14, 0.28, lampAmt);
-      bulbMat.emissiveIntensity = lerp(0.0, 1.85, lampAmt);
-      shadeMat.emissiveIntensity = lerp(0.0, 0.28, lampAmt);
+      // Smooth tungsten warm-up / cool-down with dramatic Lamp off darkness
+      lampSpot.intensity = lerp(0, 28, lampAmt);
+      bulbLight.intensity = lerp(0, 4.0, lampAmt);
+      hemi.intensity = lerp(0.04, 0.24, lampAmt);
+      rimLight.intensity = lerp(0.05, 0.30, lampAmt);
+      bulbMat.emissiveIntensity = lerp(0.0, 1.9, lampAmt);
+      shadeMat.emissiveIntensity = lerp(0.0, 0.32, lampAmt);
       dustMat.opacity = 0.16 * lampAmt;
-      scene.environmentIntensity = lerp(0.08, 0.38, lampAmt);
+      scene.environmentIntensity = lerp(0.03, 0.42, lampAmt);
 
       // Ch 1: request paper glides in; exits cleanly DOWN-LEFT (0.72..0.81)
       const reqIn = smooth(0.0, 0.12, p);

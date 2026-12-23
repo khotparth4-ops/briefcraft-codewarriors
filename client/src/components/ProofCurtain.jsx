@@ -299,10 +299,10 @@ export function ProofCurtain({ onTryExample }) {
           </div>
         </div>
 
-        {/* Single unified translate3d overlay: circular knob and vertical brass hairline travel edge-to-edge 0%–100% */}
+        {/* Zero-width anchor overlay: circular knob and vertical brass hairline travel edge-to-edge 0%–100% with 0px page overflow */}
         <div
-          className="pointer-events-none absolute inset-0 z-20"
-          style={{ transform: `translate3d(${split}%, 0, 0)` }}
+          className="pointer-events-none absolute bottom-0 top-0 z-20 w-0"
+          style={{ left: `${split}%` }}
         >
           <div
             className="absolute bottom-0 left-0 top-6 w-0.5 -translate-x-1/2"
