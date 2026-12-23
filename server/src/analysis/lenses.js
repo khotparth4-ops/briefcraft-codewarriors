@@ -83,7 +83,7 @@ export const LENSES = [
         field: 'scope_size',
         category: 'deliverable',
         title: 'Exact deliverable count & format',
-        detect: /\b\d+\s*(?:reels?|shorts?|videos?|stories|posts?|carousel)\b/i,
+        detect: /\b\d+\s*(?:(?:instagram|insta|ig|youtube|yt|facebook|tiktok|sponsored|short)\s+)?(?:reels?|shorts?|videos?|stories|posts?|carousel)\b/i,
         question: 'How many exact reels, stories, or posts are included, and what duration?',
         why: 'Deliverable count and format determine production effort.',
         impact: 'high',

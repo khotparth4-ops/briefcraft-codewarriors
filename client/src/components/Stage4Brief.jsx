@@ -15,11 +15,12 @@ import {
 } from 'lucide-react';
 import { encodeBriefLink } from '../lib/briefLink.js';
 import { generateBuildPrompt } from '../lib/buildPrompt.js';
+import { readinessLabel, readinessText } from '../lib/readiness.js';
 
 function briefToMarkdown(brief, readiness, includeFull = false, result = null) {
   const lines = [
     `# ${brief.title || 'Project Brief'}`,
-    readiness ? `Readiness: ${readiness.score}/100 (${readiness.label})` : '',
+    readiness ? `Readiness: ${readinessText(readiness)}` : '',
     '',
     brief.overview || '',
   ];
@@ -98,7 +99,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
   async function handleShareLink() {
     setShareError('');
     try {
-      const url = await encodeBriefLink(brief, result?.readiness);
+      const url = await encodeBriefLink(brief, result?.readiness && { ...result.readiness, label: readinessLabel(result.readiness) });
       setShareUrl(url);
       await copyText('share', url);
     } catch (err) {
@@ -330,7 +331,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           </p>
           {result?.readiness && (
             <span className="font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
-              Readiness: {result.readiness.score}/100 ({result.readiness.label})
+              Readiness: {readinessText(result.readiness)}
             </span>
           )}
         </div>

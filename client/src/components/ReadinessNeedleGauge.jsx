@@ -7,8 +7,7 @@ const ARC_LENGTH = 169.65;
 export function ReadinessNeedleGauge({
   score = 0,
   label = 'Not ready',
-  confirmedCount = 0,
-  totalCount = 0,
+  caption = '',
   showLabel = false,
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
@@ -49,7 +48,7 @@ export function ReadinessNeedleGauge({
         viewBox="0 0 148 88"
         className="h-[88px] w-[148px]"
         role="img"
-        aria-label={`Readiness score ${clamped} out of 100, ${label}`}
+        aria-label={`Readiness score ${clamped} out of 100, ${label}${caption ? `, ${caption}` : ''}`}
       >
         <path
           d="M 20 68 A 54 54 0 0 1 128 68"
@@ -113,7 +112,7 @@ export function ReadinessNeedleGauge({
           <span className="mt-1 text-xs font-semibold" style={{ color: scoreColor }}>{label}</span>
         )}
         <span className="font-mono-code tabular-nums mt-1 text-[11px]" style={{ color: 'var(--faint)' }}>
-          {confirmedCount} of {totalCount} confirmed
+          {caption}
         </span>
       </div>
     </div>

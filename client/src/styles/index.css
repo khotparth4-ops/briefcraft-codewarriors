@@ -938,7 +938,7 @@ html[data-theme="dark"] .folder-tabs button[aria-current="step"] { background: #
   z-index: 50;
   display: grid;
   align-items: center;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: 24px 12px;
   background: linear-gradient(90deg, rgb(14 7 3 / 0.42), rgb(14 7 3 / 0.74)), #2a190e url("../assets/walnut.webp") center / cover;
   animation: rv-in 220ms ease;

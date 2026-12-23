@@ -6,7 +6,7 @@ import { detectLens, getLens } from '../analysis/lenses.js';
 import { findVagueTerms } from '../analysis/vague.js';
 import { findRiskFlags } from '../analysis/riskFlags.js';
 import { findDateHints } from '../analysis/dates.js';
-import { computeReadiness } from '../analysis/readiness.js';
+import { computeReadiness, computeStatedReadiness } from '../analysis/readiness.js';
 import { assembleBrief } from '../analysis/brief.js';
 import { verifyEvidence, locateQuote } from '../validate/quotes.js';
 import { checkInvariants } from '../validate/invariants.js';
@@ -382,7 +382,9 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
     }
   }
 
-  const readiness = computeReadiness({ requirements, contradictions, mode });
+  const readiness = mode === 'quick_check'
+    ? computeStatedReadiness({ text: originalText, lensId: lensInfo.id, contradictions, riskFlags, totalCount: requirements.length })
+    : computeReadiness({ requirements, contradictions });
   const brief = assembleBrief({ projectTitle, overview: summary, requirements, contradictions, assumptions });
 
   const result = {

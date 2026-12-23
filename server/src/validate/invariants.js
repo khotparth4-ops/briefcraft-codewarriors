@@ -1,3 +1,5 @@
+import { QUICK_CHECK_CAP } from '../analysis/readiness.js';
+
 /**
  * Output invariant checker: refuses to return any analysis that violates
  * BriefCraft's zero-assumption guarantees.
@@ -56,6 +58,9 @@ export function checkInvariants(result) {
   const score = result?.readiness?.score;
   if (typeof score !== 'number' || Number.isNaN(score) || score < 0 || score > 100) {
     errors.push(`readiness.score out of range: ${score}`);
+  }
+  if (result?.mode === 'quick_check' && score > QUICK_CHECK_CAP) {
+    errors.push(`readiness.score ${score} is above the basic check limit of ${QUICK_CHECK_CAP}`);
   }
 
   return errors;

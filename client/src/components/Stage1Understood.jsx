@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ReadinessNeedleGauge } from './ReadinessNeedleGauge.jsx';
+import { readinessText } from '../lib/readiness.js';
 
 const STATUS_META = {
   confirmed: { label: 'Confirmed', color: 'var(--ok)', bg: 'var(--ok-bg)' },
@@ -67,21 +68,22 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
         <ReadinessNeedleGauge
           score={readiness.score}
           label={readiness.label}
-          confirmedCount={readiness.confirmedCount}
-          totalCount={readiness.totalCount}
+          caption={readiness.basis === 'stated'
+            ? `${readiness.statedCount} of ${readiness.checkCount} stated`
+            : `${readiness.confirmedCount} of ${readiness.totalCount} confirmed`}
         />
         <div className="min-w-0">
           <h2 className="font-display text-3xl leading-none sm:text-4xl">{readiness.label}</h2>
           <p className="mt-2 leading-relaxed" style={{ color: 'var(--muted)' }}>
             {quick
-              ? 'Basic check only: the AI review is unavailable right now, so nothing is marked confirmed.'
+              ? 'Basic estimate: it counts what the message states, up to 50. The AI review is unavailable right now, so nothing is marked confirmed.'
               : result?.analysis?.summary || 'Settle the points below before you quote or build.'}
           </p>
           <div className="verdict-notes">
             {result?.maskedCount > 0 && (
               <span>
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                {result.maskedCount} contact detail{result.maskedCount === 1 ? '' : 's'} hidden from the AI
+                {result.maskedCount} contact detail{result.maskedCount === 1 ? '' : 's'} hidden{quick ? '' : ' from the AI'}
               </span>
             )}
             {result?.suspiciousInstructions?.length > 0 && (
@@ -101,7 +103,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
               type="button"
             onClick={async () => {
               const summaryText = [
-                `${result?.analysis?.projectTitle || 'Project Brief'} — Readiness ${readiness.score}/100 (${readiness.label})`,
+                `${result?.analysis?.projectTitle || 'Project Brief'} — Readiness ${readinessText(readiness)}`,
                 '',
                 ...requirements.map((r) => `- [${r.status.toUpperCase()}] ${r.title}${r.evidence?.[0]?.quote ? ` ("${r.evidence[0].quote}")` : ''}`),
                 ...contradictions.map((c) => `- [CONFLICT] "${c.quoteA}" vs. "${c.quoteB}"`),
