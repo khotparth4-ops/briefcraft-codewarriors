@@ -89,14 +89,14 @@ const INSPECT_CARDS = [
   },
 ];
 
-// Continuous 6-axis camera keyframes (zero step discontinuities, generous right margin for tray)
+// Continuous 6-axis camera keyframes (raised look.y seats desk cleanly in lower-middle clear lane below top caption)
 const CAM_KEYS = [
-  { p: 0.00, pos: [0.35, 5.1, 7.3], look: [0.05, 0.05, 0.12] },
-  { p: 0.18, pos: [0.15, 4.1, 5.5], look: [0.05, 0.08, 0.24] },
-  { p: 0.36, pos: [0.05, 3.85, 5.2], look: [0.05, 0.08, 0.28] },
-  { p: 0.58, pos: [1.05, 4.35, 6.75], look: [0.85, 0.18, 0.15] },
-  { p: 0.78, pos: [0.35, 3.75, 5.85], look: [0.30, 0.38, -0.28] },
-  { p: 1.00, pos: [0.60, 4.85, 7.1], look: [0.45, 0.08, 0.15] },
+  { p: 0.00, pos: [0.25, 5.1, 7.4], look: [0.05, 0.42, 0.05] },
+  { p: 0.18, pos: [0.15, 4.35, 6.1], look: [0.05, 0.42, 0.12] },
+  { p: 0.36, pos: [0.10, 4.2, 5.9], look: [0.05, 0.42, 0.15] },
+  { p: 0.58, pos: [0.90, 4.5, 6.9], look: [0.75, 0.46, 0.10] },
+  { p: 0.78, pos: [0.30, 4.1, 6.3], look: [0.25, 0.55, -0.25] },
+  { p: 1.00, pos: [0.55, 4.9, 7.2], look: [0.45, 0.42, 0.10] },
 ];
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -553,16 +553,22 @@ export function ScrollDeskStory({ onFocusComposer }) {
     scanBeam.rotation.x = -Math.PI / 2;
     scene.add(scanBeam);
 
-    // Measured PII Redaction Strips seated flush on paper (scale.x wipes cleanly from left)
+    // Measured PII Redaction Strips seated flush on paper (dissolve cleanly upward on peek)
     const makeStrip = (meta, label) => {
+      const mat = new THREE.MeshStandardMaterial({
+        map: makeStripTexture(label),
+        roughness: 0.38,
+        transparent: true,
+        opacity: 1,
+      });
       const m = new THREE.Mesh(
         new THREE.BoxGeometry(meta?.width || 0.85, 0.028, 0.145),
-        new THREE.MeshStandardMaterial({ map: makeStripTexture(label), roughness: 0.38 }),
+        mat,
       );
       m.castShadow = true;
       m.position.set(meta?.x || 0, 0.026, meta?.z || 0.3);
       reqPaper.add(m);
-      return { mesh: m, baseX: meta?.x || 0 };
+      return { mesh: m, mat, baseX: meta?.x || 0 };
     };
     const stripEmail = makeStrip(reqAssets.emailStrip, 'EMAIL_1');
     const stripPhone = makeStrip(reqAssets.phoneStrip, 'PHONE_1');
@@ -763,13 +769,17 @@ export function ScrollDeskStory({ onFocusComposer }) {
       scanBeam.position.set(reqPaper.position.x, 0.075, reqPaper.position.z + lerp(-0.85, 0.85, scanT));
 
       const maskOn = smooth(0.19, 0.25, p);
-      const peekShift = peekAmt * 1.05;
-      stripEmail.mesh.visible = maskOn > 0.02 && reqPaper.visible;
-      stripPhone.mesh.visible = maskOn > 0.02 && reqPaper.visible;
+      const showStrips = maskOn > 0.02 && reqPaper.visible && peekAmt < 0.95;
+      const stripOpacity = Math.max(0, 1 - peekAmt);
+      const stripLiftY = 0.026 + peekAmt * 0.24;
+      stripEmail.mesh.visible = showStrips;
+      stripPhone.mesh.visible = showStrips;
       stripEmail.mesh.scale.set(Math.max(0.01, maskOn), 1, 1);
       stripPhone.mesh.scale.set(Math.max(0.01, maskOn), 1, 1);
-      stripEmail.mesh.position.x = stripEmail.baseX + peekShift;
-      stripPhone.mesh.position.x = stripPhone.baseX + peekShift;
+      stripEmail.mesh.position.set(stripEmail.baseX, stripLiftY, stripEmail.mesh.position.z);
+      stripPhone.mesh.position.set(stripPhone.baseX, stripLiftY, stripPhone.mesh.position.z);
+      stripEmail.mat.opacity = stripOpacity;
+      stripPhone.mat.opacity = stripOpacity;
 
       // Ch 3 (0.36..0.58): verified cards lift & cleanly RETIRE before Ch 4 (p = 0.54..0.59)
       const ch3In = smooth(0.36, 0.45, p);
@@ -800,12 +810,12 @@ export function ScrollDeskStory({ onFocusComposer }) {
       );
       cardSeo.rotation.set(0, lerp(-0.18, 0, seoIn), 0);
 
-      // Stamp enters from above frame, presses firmly onto cardSeo (y = 0.108), exits upward by p = 0.60
-      const stampLife = p > 0.46 && p < 0.60;
+      // Stamp enters from above frame, presses firmly onto cardSeo (y = 0.108), exits upward by p = 0.48 so "SEO optimization" is fully readable at Ch 03 center (0.49)
+      const stampLife = p > 0.40 && p < 0.48;
       stampGroup.visible = stampLife;
       if (stampLife) {
-        const down = smooth(0.46, 0.52, p);
-        const up = smooth(0.54, 0.60, p);
+        const down = smooth(0.40, 0.44, p);
+        const up = smooth(0.44, 0.48, p);
         const pressY = lerp(2.6, 0.108, down) + up * 2.5;
         stampGroup.position.set(TRAY_X, pressY, TRAY_Z);
       }
@@ -837,8 +847,8 @@ export function ScrollDeskStory({ onFocusComposer }) {
       briefFolio.position.set(lerp(5.2, 0.08, briefIn), 0.052, 0.12);
       briefFolio.rotation.set(0, lerp(-0.14, 0.0, briefIn), 0);
 
-      const tbcStep = smooth(0.86, 0.95, p);
-      const scoreVal = briefIn < 0.35 ? 14 : tbcStep < 0.5 ? 28 : 46;
+      const tbcStep = smooth(0.84, 0.91, p);
+      const scoreVal = briefIn < 0.35 ? 14 : tbcStep < 0.4 ? 28 : 46;
       const briefKey = `${scoreVal}-${tbcStep.toFixed(1)}`;
       if (briefKey !== lastBriefKey) {
         lastBriefKey = briefKey;
@@ -852,7 +862,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
       const ck = sampleCamKeys(p);
       const isPortrait = aspect < 0.95;
       const distScale = isPortrait ? Math.min(1.85, 1.18 / Math.max(0.52, aspect)) : 1.0;
-      const desktopShiftX = aspect >= 1.15 ? -0.62 : 0; // Room for left caption while keeping right tray fully visible!
+      const desktopShiftX = aspect >= 1.15 ? -0.22 : 0; // Keeps tray well inside right edge and entire desk clear below top caption!
 
       if (!dragging) {
         view.yaw = lerp(view.yaw, 0, 0.09);
@@ -1007,52 +1017,49 @@ export function ScrollDeskStory({ onFocusComposer }) {
           style={{ width: '100%', height: '100%', touchAction: 'pan-y', cursor: 'grab' }}
         />
 
-        {/* Subtle directional scrim keeping left desktop caption and mobile bottom readable */}
+        {/* Subtle top & bottom scrim keeping center 3D desk bright and unobstructed */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: 'linear-gradient(90deg, rgba(20,15,11,0.78) 0%, rgba(20,15,11,0.22) 38%, rgba(20,15,11,0) 60%), linear-gradient(0deg, rgba(20,15,11,0.82) 0%, rgba(20,15,11,0) 32%)',
+            background: 'linear-gradient(180deg, rgba(20,15,11,0.72) 0%, rgba(20,15,11,0) 34%), linear-gradient(0deg, rgba(20,15,11,0.82) 0%, rgba(20,15,11,0) 28%)',
           }}
         />
 
-        {/* Flex-column overlay: caption & controls can NEVER overlap at ANY screen height or width! */}
-        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between px-3 pb-4 pt-[76px] sm:px-8 sm:pb-6 sm:pt-[88px]">
-          {/* Top Row: Skip walkthrough button */}
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={skipWalkthrough}
-              className="btn-tactile pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#4a3d31] bg-[#171411]/85 px-3 text-xs font-medium text-[#d7cbb7]"
-            >
-              Skip walkthrough
-              <SkipForward className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Middle Row: Properly padded caption card on desktop & mobile (NO inline bg fighting Tailwind) */}
-          <div className="my-auto flex items-end sm:items-center">
-            <div className="pointer-events-auto max-w-sm rounded-2xl border border-[#3d3126] bg-[#140f0b]/88 p-4 sm:p-5">
-              <p className="font-mono-code tabular-nums text-xs font-semibold text-[#e5b869]">
+        {/* Flex-column overlay: compact top caption lane + bottom controls leave center 3D desk 100% clear */}
+        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between px-3 pb-4 pt-[74px] sm:px-8 sm:pb-6 sm:pt-[84px]">
+          {/* Top Row: Compact caption card on left + Skip walkthrough on right */}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-[#3d3126] bg-[#140f0b]/88 px-4 py-3 sm:px-5 sm:py-3.5">
+              <p className="font-mono-code tabular-nums text-[11px] font-semibold text-[#e5b869]">
                 {`${current.num} / 05 · ${current.label}`}
               </p>
-              <h2 className="font-display mt-1.5 text-xl font-normal leading-tight text-[#fdfaf4] sm:text-3xl">
+              <h2 className="font-display mt-0.5 text-lg font-normal leading-tight text-[#fdfaf4] sm:text-2xl">
                 {current.title}
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#d9cfbf] sm:text-sm">
+              <p className="mt-1 text-xs leading-snug text-[#d9cfbf] sm:text-[13px]">
                 {current.body}
               </p>
               {current.cta && (
                 <button
                   type="button"
                   onClick={() => onFocusComposer?.()}
-                  className="btn-tactile mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#e5b869] px-4 text-xs font-semibold text-[#171411] sm:text-sm"
+                  className="btn-tactile mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#e5b869] px-3.5 text-xs font-semibold text-[#171411]"
                 >
-                  <ArrowUp className="size-4" aria-hidden="true" />
+                  <ArrowUp className="size-3.5" aria-hidden="true" />
                   {current.cta}
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={skipWalkthrough}
+              className="btn-tactile pointer-events-auto inline-flex min-h-10 shrink-0 items-center gap-1.5 self-end rounded-full border border-[#4a3d31] bg-[#171411]/85 px-3 text-xs font-medium text-[#d7cbb7] sm:self-auto"
+            >
+              Skip walkthrough
+              <SkipForward className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Bottom Row: Action tools + 5 Chapter pills */}
