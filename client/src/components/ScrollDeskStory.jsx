@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, LampDesk, Search, X, ArrowUp, SkipForward } from 'lucide-react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const CHAPTERS = [
   {
@@ -89,7 +90,7 @@ const INSPECT_CARDS = [
   },
 ];
 
-// Continuous 6-axis camera keyframes (raised look.y seats desk cleanly in lower-middle clear lane below top caption)
+// Continuous 6-axis camera keyframes (raised look.y seats desk in clear lane below top caption)
 const CAM_KEYS = [
   { p: 0.00, pos: [0.25, 5.1, 7.4], look: [0.05, 0.42, 0.05] },
   { p: 0.18, pos: [0.15, 4.35, 6.1], look: [0.05, 0.42, 0.12] },
@@ -131,37 +132,136 @@ const REQ_TEX_W = 768;
 const REQ_TEX_H = 546;
 const TRAY_X = 2.38;
 const TRAY_Z = 0.92;
+const LAMP_BULB_POS = new THREE.Vector3(-2.25, 2.08, -1.3);
+const LAMP_AIM_POS = new THREE.Vector3(0.2, 0.0, 0.15);
 
-function makeWalnutTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  ctx.fillStyle = '#3f2818';
+function makeWalnutTextures(aniso) {
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = 512;
+  colorCanvas.height = 512;
+  const ctx = colorCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = 512;
+  bumpCanvas.height = 512;
+  const bctx = bumpCanvas.getContext('2d');
+
+  if (!ctx || !bctx) return { map: null, bumpMap: null };
+
+  ctx.fillStyle = '#3d2515';
   ctx.fillRect(0, 0, 512, 512);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, 512, 512);
+
   for (let y = 0; y < 512; y += 2) {
     const wave = Math.sin(y * 0.045) * 14 + Math.cos(y * 0.017) * 8;
-    const tone = 30 + Math.floor((Math.sin((y + wave) * 0.11) + 1) * 14);
-    ctx.fillStyle = `rgb(${tone + 36}, ${tone + 14}, ${tone - 5})`;
-    ctx.globalAlpha = 0.28;
+    const tone = 26 + Math.floor((Math.sin((y + wave) * 0.11) + 1) * 17);
+    ctx.fillStyle = `rgb(${tone + 40}, ${tone + 15}, ${tone - 6})`;
+    ctx.globalAlpha = 0.34;
     ctx.fillRect(0, y, 512, 2);
+
+    const bVal = 96 + Math.floor((Math.sin((y + wave) * 0.11) + 1) * 32);
+    bctx.fillStyle = `rgb(${bVal}, ${bVal}, ${bVal})`;
+    bctx.globalAlpha = 0.55;
+    bctx.fillRect(0, y, 512, 2);
   }
-  ctx.globalAlpha = 0.18;
-  ctx.fillStyle = '#1d1007';
-  [128, 256, 384].forEach((py) => ctx.fillRect(0, py, 512, 2));
+
+  // Plank seams
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = '#170c05';
+  bctx.globalAlpha = 0.9;
+  bctx.fillStyle = '#202020';
+  [128, 256, 384].forEach((py) => {
+    ctx.fillRect(0, py, 512, 2);
+    bctx.fillRect(0, py, 512, 2);
+  });
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2.2, 1.6);
+  map.anisotropy = aniso;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2.2, 1.6);
+  bumpMap.anisotropy = aniso;
+
+  return { map, bumpMap };
+}
+
+function makeLeatherBumpTexture(aniso) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Deterministic pseudo-random leather pebble grain
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 4200; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const r = 0.7 + rand() * 1.4;
+    const v = 90 + Math.floor(rand() * 82);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.anisotropy = aniso;
+  return tex;
+}
+
+function makeContactShadowTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(6, 3, 1, 0.72)');
+  g.addColorStop(0.55, 'rgba(6, 3, 1, 0.34)');
+  g.addColorStop(1, 'rgba(6, 3, 1, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 1.5);
   return tex;
+}
+
+function makeLightConeAlphaTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, 'rgba(255,255,255,0.68)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.28)');
+  g.addColorStop(0.85, 'rgba(255,255,255,0.05)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 256);
+  return new THREE.CanvasTexture(c);
 }
 
 /**
  * Draws the client request sheet AND measures exact highlight & PII bounding boxes
- * via ctx.measureText() so every highlight box and redaction strip aligns pixel-perfectly!
+ * via ctx.measureText() so every highlight box and redaction strip aligns pixel-perfectly.
  */
-function buildRequestTextureAndMetrics() {
+function buildRequestTextureAndMetrics(aniso) {
   const c = document.createElement('canvas');
   c.width = REQ_TEX_W;
   c.height = REQ_TEX_H;
@@ -180,7 +280,6 @@ function buildRequestTextureAndMetrics() {
   ctx.fillStyle = '#d4c8b4';
   ctx.fillRect(42, 74, REQ_TEX_W - 84, 2);
 
-  // Measure-accurate line drawing helper
   const drawMeasuredLine = (segments, startX, baselineY) => {
     ctx.font = '25px Georgia, serif';
     let x = startX;
@@ -222,7 +321,6 @@ function buildRequestTextureAndMetrics() {
     { text: 'Budget: Rs 60,000', bg: '#d4efd0', line: '#1f702b' },
   ], 44, 272);
 
-  // Draw labels & contact values at deterministic fixed X coordinates (zero kerning drift)
   ctx.font = '22px monospace';
   const emailLabel = 'Email:';
   const emailVal = 'ananya@crumbco.in';
@@ -256,6 +354,7 @@ function buildRequestTextureAndMetrics() {
 
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = aniso;
   return {
     texture,
     emailStrip: pxToStrip(valStartPx, emailWidthPx, 360),
@@ -263,7 +362,7 @@ function buildRequestTextureAndMetrics() {
   };
 }
 
-function makeStripTexture(label) {
+function makeStripTexture(label, aniso) {
   const c = document.createElement('canvas');
   c.width = 360;
   c.height = 68;
@@ -271,10 +370,10 @@ function makeStripTexture(label) {
   if (!ctx) return null;
   ctx.fillStyle = '#1e1915';
   ctx.fillRect(0, 0, 360, 68);
-  ctx.strokeStyle = '#c8a15a';
+  ctx.strokeStyle = '#d6ae62';
   ctx.lineWidth = 3;
   ctx.strokeRect(4, 4, 352, 60);
-  ctx.fillStyle = '#e5b869';
+  ctx.fillStyle = '#f0c775';
   ctx.font = '600 26px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -283,10 +382,11 @@ function makeStripTexture(label) {
   ctx.textBaseline = 'alphabetic';
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = aniso;
   return tex;
 }
 
-function makeIndexCardTexture({ tag, quote, sub, accent, bg }) {
+function makeIndexCardTexture({ tag, quote, sub, accent, bg }, aniso) {
   const c = document.createElement('canvas');
   c.width = 440;
   c.height = 248;
@@ -309,6 +409,7 @@ function makeIndexCardTexture({ tag, quote, sub, accent, bg }) {
   ctx.fillText(sub, 26, 190);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = aniso;
   return tex;
 }
 
@@ -330,7 +431,7 @@ function drawBriefTexture(canvas, scoreValue, tbcAlpha) {
   ctx.font = '32px Georgia, serif';
   ctx.fillText('Crumb & Co Website', 36, 102);
 
-  // Perfectly centered Readiness box
+  // Centered Readiness box
   ctx.fillStyle = '#ede6d8';
   ctx.fillRect(452, 32, 152, 76);
   ctx.strokeStyle = '#d4c8b4';
@@ -437,7 +538,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     } catch {
       setStaticFallback(true);
       return undefined;
@@ -448,123 +549,275 @@ export function ScrollDeskStory({ onFocusComposer }) {
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x140f0b, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x140f0b, 0.04);
+    scene.fog = new THREE.FogExp2(0x140f0b, 0.036);
+
+    // Image-Based Lighting (IBL) for realistic metallic brass, clearcoat walnut & emerald glass reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.55;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 45);
 
-    // Distinct, dramatic lighting so Lamp on/off is unmistakably visible
-    const hemi = new THREE.HemisphereLight(0xd9e3f5, 0x26170c, 0.48);
+    // Layered studio + practical banker's lamp lighting
+    const hemi = new THREE.HemisphereLight(0xd9e3f5, 0x26170c, 0.44);
     scene.add(hemi);
 
-    const coolFill = new THREE.DirectionalLight(0xe4eeff, 0.85);
-    coolFill.position.set(-4.0, 5.8, 3.0);
+    const coolFill = new THREE.DirectionalLight(0xe4eeff, 0.68);
+    coolFill.position.set(-4.2, 5.8, 3.0);
     scene.add(coolFill);
 
-    const overheadFill = new THREE.DirectionalLight(0xfff1dc, 0.42);
-    overheadFill.position.set(1.5, 6.0, 1.5);
+    const rimLight = new THREE.DirectionalLight(0xc9ddff, 0.72);
+    rimLight.position.set(4.5, 4.4, -4.2);
+    scene.add(rimLight);
+
+    const overheadFill = new THREE.DirectionalLight(0xfff1dc, 0.34);
+    overheadFill.position.set(1.4, 6.2, 1.5);
     scene.add(overheadFill);
 
-    const lampSpot = new THREE.SpotLight(0xffdcb0, 38, 18, Math.PI / 2.9, 0.52, 1.25);
-    lampSpot.position.set(-3.1, 3.4, -1.35);
-    lampSpot.target.position.set(0.2, 0.0, 0.2);
+    const lampSpot = new THREE.SpotLight(0xffdcb0, 44, 20, Math.PI / 2.8, 0.58, 1.3);
+    lampSpot.position.set(-3.05, 3.4, -1.35);
+    lampSpot.target.position.set(0.25, 0.0, 0.15);
     lampSpot.castShadow = true;
     lampSpot.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-    lampSpot.shadow.bias = -0.0004;
+    lampSpot.shadow.radius = 3.5;
+    lampSpot.shadow.bias = -0.0002;
+    lampSpot.shadow.normalBias = 0.02;
+    lampSpot.shadow.focus = 0.85;
     scene.add(lampSpot, lampSpot.target);
 
-    // Procedural walnut desk + blotter + brass ruler
-    const walnutTex = makeWalnutTexture();
+    // Warm interior practical bulb glow inside the emerald shade (no shadow pass)
+    const bulbLight = new THREE.PointLight(0xffcf87, 9, 7, 2);
+    bulbLight.position.set(-2.25, 2.02, -1.3);
+    scene.add(bulbLight);
+
+    // Track disposable textures created locally
+    const walnutMaps = makeWalnutTextures(maxAniso);
+    const leatherBump = makeLeatherBumpTexture(maxAniso);
+    const contactShadowTex = makeContactShadowTexture();
+    const coneAlphaTex = makeLightConeAlphaTexture();
+
+    // Helper to freeze static world transforms
+    const freezeStatic = (obj) => {
+      obj.traverse((child) => {
+        child.matrixAutoUpdate = false;
+        child.updateMatrix();
+      });
+    };
+
+    // Satin-lacquered Walnut Desk (real warm clearcoat specular reflection + wood grain bump)
     const desk = new THREE.Mesh(
       new THREE.BoxGeometry(14, 0.36, 8.6),
-      new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.72, metalness: 0.05 }),
+      new THREE.MeshPhysicalMaterial({
+        map: walnutMaps.map,
+        bumpMap: walnutMaps.bumpMap,
+        bumpScale: 0.012,
+        roughness: 0.52,
+        metalness: 0.04,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.26,
+      }),
     );
     desk.position.y = -0.18;
     desk.receiveShadow = true;
     scene.add(desk);
+    freezeStatic(desk);
 
+    // Pebble-grain leather blotter with soft sheen + thin brass inset trim frame
     const blotter = new THREE.Mesh(
       new THREE.BoxGeometry(8.8, 0.025, 4.8),
-      new THREE.MeshStandardMaterial({ color: 0x211a14, roughness: 0.9 }),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x201813,
+        bumpMap: leatherBump,
+        bumpScale: 0.008,
+        roughness: 0.74,
+        sheen: 0.35,
+        sheenRoughness: 0.65,
+        sheenColor: new THREE.Color(0x6e4f3a),
+      }),
     );
     blotter.position.set(0.45, 0.012, 0.2);
     blotter.receiveShadow = true;
     scene.add(blotter);
+    freezeStatic(blotter);
 
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a15a, roughness: 0.26, metalness: 0.8 });
+    const brassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd6ae62,
+      metalness: 0.92,
+      roughness: 0.22,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.2,
+      anisotropy: 0.35,
+    });
+
+    const blotterTrim = new THREE.Group();
+    const trimN = new THREE.Mesh(new THREE.BoxGeometry(8.66, 0.008, 0.028), brassMat);
+    trimN.position.set(0.45, 0.026, -2.14);
+    const trimS = trimN.clone();
+    trimS.position.z = 2.54;
+    const trimW = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.008, 4.7), brassMat);
+    trimW.position.set(-3.87, 0.026, 0.2);
+    const trimE = trimW.clone();
+    trimE.position.x = 4.77;
+    blotterTrim.add(trimN, trimS, trimW, trimE);
+    blotterTrim.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+    scene.add(blotterTrim);
+    freezeStatic(blotterTrim);
+
     const ruler = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.032, 0.16), brassMat);
     ruler.position.set(0.15, 0.028, 2.2);
     ruler.castShadow = true;
+    ruler.receiveShadow = true;
     scene.add(ruler);
+    freezeStatic(ruler);
 
-    // Brass Banker's Lamp prop (placed back-left, out of card paths)
+    // Brass Banker's Lamp prop with glossy emerald glass shade + subtle volumetric light cone
     const lampGroup = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.12, 24), brassMat);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.12, 28), brassMat);
     base.position.set(-3.15, 0.06, -1.65);
     base.castShadow = true;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.4, 16), brassMat);
+    base.receiveShadow = true;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.4, 18), brassMat);
     stem.position.set(-3.15, 1.25, -1.65);
+    stem.castShadow = true;
     const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.08), brassMat);
     arm.position.set(-2.65, 2.42, -1.45);
     arm.rotation.y = -0.25;
-    const shade = new THREE.Mesh(
-      new THREE.ConeGeometry(0.55, 0.42, 24, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x1d4d32, roughness: 0.28, metalness: 0.2, side: THREE.DoubleSide }),
-    );
+    arm.castShadow = true;
+
+    const shadeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x165132,
+      roughness: 0.14,
+      metalness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      emissive: new THREE.Color(0x144b2a),
+      emissiveIntensity: 0.42,
+      side: THREE.DoubleSide,
+    });
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.42, 28, 1, true), shadeMat);
     shade.position.set(-2.25, 2.26, -1.3);
-    const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 2.5 });
+    shade.castShadow = true;
+
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0c8,
+      emissive: 0xffd27a,
+      emissiveIntensity: 2.6,
+    });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), bulbMat);
     bulb.position.set(-2.25, 2.15, -1.3);
     lampGroup.add(base, stem, arm, shade, bulb);
     scene.add(lampGroup);
+    freezeStatic(lampGroup);
 
-    // Leather Review Tray — placed strictly clear of briefFolio (left outer wall x = 1.97)
+    // Subtle atmospheric volumetric light cone beneath the emerald shade
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xffdca8,
+      alphaMap: coneAlphaTex,
+      transparent: true,
+      opacity: 0.06,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const coneGeo = new THREE.ConeGeometry(1.75, 2.35, 32, 1, true);
+    coneGeo.translate(0, -1.175, 0); // Move apex to local origin
+    const lightCone = new THREE.Mesh(coneGeo, coneMat);
+    lightCone.position.copy(LAMP_BULB_POS);
+    const coneDir = new THREE.Vector3().subVectors(LAMP_AIM_POS, LAMP_BULB_POS).normalize();
+    lightCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), coneDir);
+    scene.add(lightCone);
+    freezeStatic(lightCone);
+
+    // Soft Contact Shadow helper (shared radial-gradient quad)
+    const contactGeo = new THREE.PlaneGeometry(1, 1);
+    const makeContactShadow = (w, d, baseOpacity = 0.52) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        transparent: true,
+        opacity: baseOpacity,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(contactGeo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.scale.set(w, d, 1);
+      mesh.position.y = 0.027;
+      scene.add(mesh);
+      return { mesh, mat, baseOpacity };
+    };
+
+    // Deep-espresso pebble-leather Review Tray (x ∈ [1.50, 3.26], z ∈ [0.34, 1.50])
     const trayGroup = new THREE.Group();
-    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x331f16, roughness: 0.82 });
+    const leatherMat = new THREE.MeshPhysicalMaterial({
+      color: 0x352016,
+      bumpMap: leatherBump,
+      bumpScale: 0.008,
+      roughness: 0.72,
+      sheen: 0.28,
+      sheenRoughness: 0.65,
+      sheenColor: new THREE.Color(0x7c573c),
+    });
     const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.05, 1.16), leatherMat);
     const trayRimN = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.14, 0.08), leatherMat);
     trayRimN.position.set(0, 0.07, -0.54);
-    const trayRimS = trayRimN.clone(); trayRimS.position.z = 0.54;
+    const trayRimS = trayRimN.clone();
+    trayRimS.position.z = 0.54;
     const trayRimE = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 1.16), leatherMat);
     trayRimE.position.set(0.84, 0.07, 0);
-    const trayRimW = trayRimE.clone(); trayRimW.position.x = -0.84;
+    const trayRimW = trayRimE.clone();
+    trayRimW.position.x = -0.84;
     trayGroup.add(trayFloor, trayRimN, trayRimS, trayRimE, trayRimW);
     trayGroup.position.set(TRAY_X, 0.04, TRAY_Z);
     trayGroup.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(trayGroup);
+    freezeStatic(trayGroup);
 
-    // Client Request Paper with exact measured highlights & redaction strip coordinates
-    const reqAssets = buildRequestTextureAndMetrics();
+    const trayShadow = makeContactShadow(2.2, 1.55, 0.62);
+    trayShadow.mesh.position.set(TRAY_X, 0.026, TRAY_Z);
+    freezeStatic(trayShadow.mesh);
+
+    // Client Request Paper (natural matte cotton stock)
+    const reqAssets = buildRequestTextureAndMetrics(maxAniso);
     const reqPaper = new THREE.Mesh(
       new THREE.BoxGeometry(PAPER_W, 0.024, PAPER_D),
-      new THREE.MeshStandardMaterial({ map: reqAssets.texture, roughness: 0.55 }),
+      new THREE.MeshStandardMaterial({ map: reqAssets.texture, roughness: 0.62, metalness: 0.0 }),
     );
     reqPaper.castShadow = true;
     reqPaper.receiveShadow = true;
     scene.add(reqPaper);
+    const reqShadow = makeContactShadow(PAPER_W * 1.18, PAPER_D * 1.18, 0.55);
 
     // Translucent Gold Scan Beam
-    const scanBeamMat = new THREE.MeshBasicMaterial({ color: 0xe5b869, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const scanBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xe5b869,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
     const scanBeam = new THREE.Mesh(new THREE.PlaneGeometry(PAPER_W + 0.12, 0.2), scanBeamMat);
     scanBeam.rotation.x = -Math.PI / 2;
     scene.add(scanBeam);
 
-    // Measured PII Redaction Strips seated flush on paper (dissolve cleanly upward on peek)
+    // Measured PII Redaction Strips seated flush on paper (lift & dissolve cleanly on peek)
     const makeStrip = (meta, label) => {
       const mat = new THREE.MeshStandardMaterial({
-        map: makeStripTexture(label),
-        roughness: 0.38,
+        map: makeStripTexture(label, maxAniso),
+        roughness: 0.34,
+        metalness: 0.08,
         transparent: true,
         opacity: 1,
       });
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(meta?.width || 0.85, 0.028, 0.145),
-        mat,
-      );
+      const m = new THREE.Mesh(new THREE.BoxGeometry(meta?.width || 0.85, 0.028, 0.145), mat);
       m.castShadow = true;
       m.position.set(meta?.x || 0, 0.026, meta?.z || 0.3);
       reqPaper.add(m);
@@ -573,14 +826,19 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const stripEmail = makeStrip(reqAssets.emailStrip, 'EMAIL_1');
     const stripPhone = makeStrip(reqAssets.phoneStrip, 'PHONE_1');
 
-    // Index Cards (clickable via Raycaster)
+    // Index Cards (clickable via Raycaster, paired with dynamic ground contact shadows)
     const clickableMeshes = [];
     const makeCard = (cardId, cfg) => {
       const m = new THREE.Mesh(
         new THREE.BoxGeometry(1.34, 0.024, 0.76),
-        new THREE.MeshStandardMaterial({ map: makeIndexCardTexture(cfg), roughness: 0.48 }),
+        new THREE.MeshStandardMaterial({
+          map: makeIndexCardTexture(cfg, maxAniso),
+          roughness: 0.56,
+          metalness: 0.0,
+        }),
       );
       m.castShadow = true;
+      m.receiveShadow = true;
       m.userData.cardId = cardId;
       clickableMeshes.push(m);
       scene.add(m);
@@ -593,24 +851,44 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const cardConfA = makeCard('conflictA', { tag: 'CONFLICT SIDE A', quote: '4-page site', sub: 'Clashes with 8 pages', accent: '#a8261b', bg: '#fce8e4' });
     const cardConfB = makeCard('conflictB', { tag: 'CONFLICT SIDE B', quote: '8 pages total', sub: 'Clashes with 4 pages', accent: '#a8261b', bg: '#fce8e4' });
 
-    // Brass NOT FOUND Stamp (presses firmly onto cardSeo then exits upward)
+    const shForm = makeContactShadow(1.65, 0.98, 0.42);
+    const shBudget = makeContactShadow(1.65, 0.98, 0.44);
+    const shConfA = makeContactShadow(1.65, 0.98, 0.42);
+    const shConfB = makeContactShadow(1.65, 0.98, 0.42);
+
+    const syncFloatingShadow = (sh, card, scaleMul) => {
+      sh.mesh.visible = card.visible;
+      if (!card.visible) return;
+      const heightFactor = Math.max(0.28, 1 - Math.max(0, card.position.y - 0.08) * 0.45);
+      sh.mesh.position.set(card.position.x + 0.08, 0.028, card.position.z + 0.08);
+      sh.mesh.scale.set(1.65 * (1 + card.position.y * 0.25) * scaleMul, 0.98 * (1 + card.position.y * 0.25) * scaleMul, 1);
+      sh.mat.opacity = sh.baseOpacity * heightFactor * scaleMul;
+    };
+
+    // Brass NOT FOUND Stamp
     const stampGroup = new THREE.Group();
-    const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.52, 20), brassMat);
+    const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.52, 24), brassMat);
     stampHandle.position.y = 0.34;
-    const stampBase = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.14, 0.34), new THREE.MeshStandardMaterial({ color: 0x3b2617, roughness: 0.55 }));
+    const stampBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.74, 0.14, 0.34),
+      new THREE.MeshPhysicalMaterial({ color: 0x3b2617, roughness: 0.44, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+    );
     stampBase.position.y = 0.07;
     stampGroup.add(stampBase, stampHandle);
-    stampGroup.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    stampGroup.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(stampGroup);
 
     // Crimson Conflict Pin (Chapter 4)
     const pinGroup = new THREE.Group();
-    const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 18), new THREE.MeshStandardMaterial({ color: 0xb82920, roughness: 0.28, metalness: 0.2 }));
+    const pinHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 24, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0xc22b20, roughness: 0.18, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.08 }),
+    );
     pinHead.position.y = 0.42;
-    const pinNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.008, 0.42, 10), brassMat);
+    const pinNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.008, 0.42, 12), brassMat);
     pinNeedle.position.y = 0.21;
     pinGroup.add(pinHead, pinNeedle);
-    pinGroup.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    pinGroup.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(pinGroup);
 
     // Pre-allocated filament line buffers (zero per-frame allocations)
@@ -628,7 +906,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const filConfA = makeFilament(0xdc352c);
     const filConfB = makeFilament(0xdc352c);
 
-    // Final Brief Folio — settles strictly clear of reqPaper (exited left) and trayGroup (x >= 1.97)
+    // Final Brief Folio — enters from BACK-LEFT above the desk (never touches trayGroup!)
     const briefCanvas = document.createElement('canvas');
     briefCanvas.width = 640;
     briefCanvas.height = 480;
@@ -636,16 +914,18 @@ export function ScrollDeskStory({ onFocusComposer }) {
     drawBriefTexture(briefCanvas, 14, 0);
     const briefTex = new THREE.CanvasTexture(briefCanvas);
     briefTex.colorSpace = THREE.SRGBColorSpace;
+    briefTex.anisotropy = maxAniso;
     const briefFolio = new THREE.Mesh(
       new THREE.BoxGeometry(2.42, 0.04, 1.82),
-      new THREE.MeshStandardMaterial({ map: briefTex, roughness: 0.45 }),
+      new THREE.MeshStandardMaterial({ map: briefTex, roughness: 0.56, metalness: 0.0 }),
     );
     briefFolio.castShadow = true;
     briefFolio.receiveShadow = true;
     scene.add(briefFolio);
+    const briefShadow = makeContactShadow(2.42 * 1.18, 1.82 * 1.18, 0.56);
 
-    // Dust motes
-    const dustCount = isMobile ? 40 : 75;
+    // Warm dust motes drifting through the lamp cone
+    const dustCount = isMobile ? 42 : 80;
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
       dustPositions[i * 3] = (Math.random() - 0.5) * 6.5;
@@ -654,11 +934,18 @@ export function ScrollDeskStory({ onFocusComposer }) {
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-    const dustMat = new THREE.PointsMaterial({ color: 0xf7dfb1, size: 0.032, transparent: true, opacity: 0.44, depthWrite: false });
+    const dustMat = new THREE.PointsMaterial({ color: 0xf7dfb1, size: 0.032, transparent: true, opacity: 0.42, depthWrite: false });
     const dust = new THREE.Points(dustGeo, dustMat);
     scene.add(dust);
 
-    // Cached layout metrics (refreshed via ResizeObserver on document.body + canvas parent)
+    // Pre-allocated camera damping vectors (zero GC allocations per frame)
+    const camCurPos = new THREE.Vector3(0.25, 5.1, 7.4);
+    const camCurLook = new THREE.Vector3(0.05, 0.42, 0.05);
+    const camTargetPos = new THREE.Vector3();
+    const camTargetLook = new THREE.Vector3();
+    let camInitialized = false;
+
+    // Cached layout metrics (refreshed via ResizeObserver)
     let sectionTopDoc = 0;
     let sectionTotalScroll = 1;
     let canvasRect = { left: 0, top: 0, width: 1, height: 1 };
@@ -682,7 +969,10 @@ export function ScrollDeskStory({ onFocusComposer }) {
     if (canvas.parentElement) ro?.observe(canvas.parentElement);
     window.addEventListener('resize', syncMetrics);
 
-    // Pointer parallax & drag-orbit scoped strictly to canvas (zero page-wide reflow!)
+    // Pre-compile scene shaders before first scroll to eliminate first-frame hitch
+    renderer.compileAsync?.(scene, camera)?.catch(() => {});
+
+    // Pointer parallax & drag-orbit scoped strictly to canvas
     const view = { px: 0, py: 0, yaw: 0, pitch: 0 };
     let dragging = false;
     let dragStartX = 0;
@@ -700,14 +990,14 @@ export function ScrollDeskStory({ onFocusComposer }) {
       movedDist = 0;
     };
     const onPointerMove = (e) => {
-      view.px = ((e.clientX - canvasRect.left) / Math.max(1, canvasRect.width) - 0.5) * 0.3;
-      view.py = ((e.clientY - canvasRect.top) / Math.max(1, canvasRect.height) - 0.5) * 0.2;
+      view.px = ((e.clientX - canvasRect.left) / Math.max(1, canvasRect.width) - 0.5) * 0.28;
+      view.py = ((e.clientY - canvasRect.top) / Math.max(1, canvasRect.height) - 0.5) * 0.18;
       if (dragging && e.pointerType === 'mouse') {
         const dx = e.clientX - dragStartX;
         const dy = e.clientY - dragStartY;
         movedDist = Math.hypot(dx, dy);
-        view.yaw = Math.max(deg(-16), Math.min(deg(16), dx * 0.0035));
-        view.pitch = Math.max(deg(-8), Math.min(deg(8), dy * 0.0025));
+        view.yaw = Math.max(deg(-15), Math.min(deg(15), dx * 0.0032));
+        view.pitch = Math.max(deg(-7), Math.min(deg(7), dy * 0.0022));
       }
     };
     const onPointerUp = (e) => {
@@ -730,6 +1020,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     window.addEventListener('pointerup', onPointerUp);
 
     let peekAmt = 0;
+    let lampAmt = 1;
     let shownChapter = 0;
 
     const setFil = (fil, ax, ay, az, bx, by, bz, opacity) => {
@@ -740,38 +1031,46 @@ export function ScrollDeskStory({ onFocusComposer }) {
       fil.line.visible = opacity > 0.02;
     };
 
-    const applyTimeline = (p, t) => {
-      // Dramatic, unmistakable Lamp on/off lighting toggle
-      const isLit = lampRef.current;
-      lampSpot.intensity = isLit ? 38 : 0;
-      coolFill.intensity = isLit ? 0.85 : 0.22;
-      overheadFill.intensity = isLit ? 0.42 : 0.12;
-      hemi.intensity = isLit ? 0.48 : 0.16;
-      bulbMat.emissiveIntensity = isLit ? 2.5 : 0.0;
-      dustMat.opacity = isLit ? 0.44 : 0.0;
+    const applyTimeline = (p, t, dt) => {
+      // Smooth tungsten warm-up / dimming for the banker's lamp & environment reflections
+      lampSpot.intensity = lerp(0, 44, lampAmt);
+      bulbLight.intensity = lerp(0, 9, lampAmt);
+      coolFill.intensity = lerp(0.18, 0.68, lampAmt);
+      rimLight.intensity = lerp(0.28, 0.72, lampAmt);
+      overheadFill.intensity = lerp(0.10, 0.34, lampAmt);
+      hemi.intensity = lerp(0.14, 0.44, lampAmt);
+      bulbMat.emissiveIntensity = lerp(0.0, 2.6, lampAmt);
+      shadeMat.emissiveIntensity = lerp(0.0, 0.42, lampAmt);
+      coneMat.opacity = 0.06 * lampAmt;
+      dustMat.opacity = 0.42 * lampAmt;
+      scene.environmentIntensity = lerp(0.16, 0.55, lampAmt);
 
-      // Ch 1 (0..0.18): request paper slides in; Ch 5 (0.74..0.85): cleanly recedes left out of folio's path
+      // Ch 1 (0..0.18): request paper glides in; exits cleanly DOWN-LEFT (0.72..0.81) away from briefFolio
       const reqIn = smooth(0.0, 0.12, p);
-      const reqOut = smooth(0.74, 0.84, p);
+      const reqOut = smooth(0.72, 0.81, p);
       reqPaper.visible = reqOut < 0.99;
       reqPaper.position.set(
-        lerp(-3.0, 0.05, reqIn) - reqOut * 3.3,
+        lerp(-3.0, 0.05, reqIn) - reqOut * 3.6,
         0.032,
-        lerp(1.0, 0.25, reqIn),
+        lerp(1.0, 0.25, reqIn) + reqOut * 1.1,
       );
       reqPaper.rotation.set(0, lerp(0.22, 0.03, reqIn), 0);
-      reqPaper.scale.setScalar(1 - reqOut * 0.18);
+      reqPaper.scale.setScalar(1 - reqOut * 0.16);
+      reqShadow.mesh.visible = reqPaper.visible;
+      reqShadow.mesh.position.set(reqPaper.position.x + 0.06, 0.025, reqPaper.position.z + 0.06);
+      reqShadow.mesh.rotation.z = -reqPaper.rotation.y;
+      reqShadow.mat.opacity = reqShadow.baseOpacity * (1 - reqOut);
 
-      // Ch 2 (0.18..0.36): gold scan beam + full redaction strips seated by p = 0.25 (before Ch 2 center 0.28)
+      // Ch 2 (0.18..0.36): gold scan beam + full redaction strips seated by p = 0.25
       const scanT = smooth(0.18, 0.28, p);
       scanBeam.visible = p > 0.17 && p < 0.34;
-      scanBeamMat.opacity = Math.sin(scanT * Math.PI) * 0.42;
+      scanBeamMat.opacity = Math.sin(scanT * Math.PI) * 0.44;
       scanBeam.position.set(reqPaper.position.x, 0.075, reqPaper.position.z + lerp(-0.85, 0.85, scanT));
 
       const maskOn = smooth(0.19, 0.25, p);
-      const showStrips = maskOn > 0.02 && reqPaper.visible && peekAmt < 0.95;
+      const showStrips = maskOn > 0.02 && reqPaper.visible && peekAmt < 0.96;
       const stripOpacity = Math.max(0, 1 - peekAmt);
-      const stripLiftY = 0.026 + peekAmt * 0.24;
+      const stripLiftY = 0.026 + peekAmt * 0.22;
       stripEmail.mesh.visible = showStrips;
       stripPhone.mesh.visible = showStrips;
       stripEmail.mesh.scale.set(Math.max(0.01, maskOn), 1, 1);
@@ -781,46 +1080,48 @@ export function ScrollDeskStory({ onFocusComposer }) {
       stripEmail.mat.opacity = stripOpacity;
       stripPhone.mat.opacity = stripOpacity;
 
-      // Ch 3 (0.36..0.58): verified cards lift & cleanly RETIRE before Ch 4 (p = 0.54..0.59)
+      // Ch 3 (0.36..0.58): verified cards lift & cleanly retire before Ch 4
       const ch3In = smooth(0.36, 0.45, p);
       const ch3Out = smooth(0.55, 0.60, p);
       const ch3Scale = ch3In * (1 - ch3Out);
 
       cardForm.visible = ch3Scale > 0.01;
       cardForm.scale.setScalar(Math.max(0.001, ch3Scale));
-      cardForm.position.set(1.45, lerp(0.15, 0.92 + Math.sin(t * 1.9) * 0.025, ch3In), -0.82);
+      cardForm.position.set(1.45, lerp(0.15, 0.92 + Math.sin(t * 1.9) * 0.024, ch3In), -0.82);
       cardForm.rotation.set(0.24 * ch3In, -0.14, 0);
+      syncFloatingShadow(shForm, cardForm, ch3Scale);
 
       cardBudget.visible = ch3Scale > 0.01;
       cardBudget.scale.setScalar(Math.max(0.001, ch3Scale));
-      cardBudget.position.set(1.75, lerp(0.15, 0.50 + Math.sin(t * 2.1 + 1) * 0.02, ch3In), -0.02);
+      cardBudget.position.set(1.75, lerp(0.15, 0.50 + Math.sin(t * 2.1 + 1) * 0.018, ch3In), -0.02);
       cardBudget.rotation.set(0.18 * ch3In, -0.08, 0);
+      syncFloatingShadow(shBudget, cardBudget, ch3Scale);
 
-      const filAlpha = ch3Scale * 0.88;
+      const filAlpha = ch3Scale * 0.9;
       setFil(filForm, reqPaper.position.x - 0.5, 0.055, reqPaper.position.z - 0.2, cardForm.position.x - 0.3, cardForm.position.y, cardForm.position.z, filAlpha);
       setFil(filBudget, reqPaper.position.x + 0.45, 0.055, reqPaper.position.z + 0.04, cardBudget.position.x - 0.3, cardBudget.position.y, cardBudget.position.z, filAlpha);
 
-      // cardSeo drops squarely inside trayGroup (TRAY_X, 0.088, TRAY_Z) — 0.13 clearance from all walls
-      const seoIn = smooth(0.38, 0.48, p);
+      // cardSeo arcs cleanly OVER the leather tray's north rim (parabolic height arc)
+      const seoIn = smooth(0.38, 0.47, p);
       cardSeo.visible = p > 0.37;
       cardSeo.position.set(
         lerp(1.15, TRAY_X, seoIn),
-        lerp(0.62, 0.088, seoIn),
+        lerp(0.68, 0.088, seoIn) + Math.sin(seoIn * Math.PI) * 0.48,
         lerp(-0.4, TRAY_Z, seoIn),
       );
-      cardSeo.rotation.set(0, lerp(-0.18, 0, seoIn), 0);
+      cardSeo.rotation.set(Math.sin(seoIn * Math.PI) * 0.14, lerp(-0.18, 0, seoIn), 0);
 
-      // Stamp enters from above frame, presses firmly onto cardSeo (y = 0.108), exits upward by p = 0.48 so "SEO optimization" is fully readable at Ch 03 center (0.49)
+      // Stamp presses firmly onto cardSeo (0.40..0.44) and lifts cleanly upward out of frame by p = 0.48
       const stampLife = p > 0.40 && p < 0.48;
       stampGroup.visible = stampLife;
       if (stampLife) {
         const down = smooth(0.40, 0.44, p);
         const up = smooth(0.44, 0.48, p);
-        const pressY = lerp(2.6, 0.108, down) + up * 2.5;
+        const pressY = lerp(2.5, 0.108, down) + up * 2.55;
         stampGroup.position.set(TRAY_X, pressY, TRAY_Z);
       }
 
-      // Ch 4 (0.59..0.78): conflict cards + crimson pin + taut cords (cleanly separated, ZERO overlap)
+      // Ch 4 (0.59..0.78): conflict cards + crimson pin + taut cords
       const ch4In = smooth(0.59, 0.67, p);
       const ch4Out = smooth(0.75, 0.80, p);
       const ch4Scale = ch4In * (1 - ch4Out);
@@ -829,10 +1130,12 @@ export function ScrollDeskStory({ onFocusComposer }) {
       cardConfB.visible = ch4Scale > 0.01;
       cardConfA.scale.setScalar(Math.max(0.001, ch4Scale));
       cardConfB.scale.setScalar(Math.max(0.001, ch4Scale));
-      cardConfA.position.set(-0.75, lerp(0.18, 0.88, ch4In), -0.58);
-      cardConfB.position.set(1.35, lerp(0.18, 0.88, ch4In), -0.58);
+      cardConfA.position.set(-0.75, lerp(0.18, 0.88 + Math.sin(t * 1.7) * 0.016, ch4In), -0.58);
+      cardConfB.position.set(1.35, lerp(0.18, 0.88 + Math.sin(t * 1.7 + 1.4) * 0.016, ch4In), -0.58);
       cardConfA.rotation.set(0.24 * ch4In, 0.16 * ch4In, 0);
       cardConfB.rotation.set(0.24 * ch4In, -0.16 * ch4In, 0);
+      syncFloatingShadow(shConfA, cardConfA, ch4Scale);
+      syncFloatingShadow(shConfB, cardConfB, ch4Scale);
 
       pinGroup.visible = ch4Scale > 0.01;
       pinGroup.position.set(0.30, lerp(1.5, 0.04, smooth(0.61, 0.67, p)) + ch4Out * 1.4, -0.58);
@@ -841,11 +1144,27 @@ export function ScrollDeskStory({ onFocusComposer }) {
       setFil(filConfA, 0.30, 0.42, -0.58, cardConfA.position.x + 0.55, cardConfA.position.y, cardConfA.position.z, cordAlpha);
       setFil(filConfB, 0.30, 0.42, -0.58, cardConfB.position.x - 0.55, cardConfB.position.y, cardConfB.position.z, cordAlpha);
 
-      // Ch 5 (0.78..1.00): Final Brief slides in cleanly unobstructed at (0.08, 0.052, 0.12)
-      const briefIn = smooth(0.77, 0.89, p);
-      briefFolio.visible = p > 0.76;
-      briefFolio.position.set(lerp(5.2, 0.08, briefIn), 0.052, 0.12);
-      briefFolio.rotation.set(0, lerp(-0.14, 0.0, briefIn), 0);
+      // Ch 5 (0.79..0.90): briefFolio settles from BACK-LEFT above desk — NEVER crosses trayGroup (x >= 1.50)!
+      const briefIn = smooth(0.79, 0.90, p);
+      briefFolio.visible = p > 0.78;
+      briefFolio.position.set(
+        lerp(-2.3, 0.08, briefIn),
+        lerp(0.88, 0.052, briefIn) + Math.sin(briefIn * Math.PI) * 0.18,
+        lerp(-1.55, 0.12, briefIn),
+      );
+      briefFolio.rotation.set(
+        lerp(-0.18, 0, briefIn),
+        lerp(0.16, 0, briefIn),
+        lerp(0.05, 0, briefIn),
+      );
+      briefShadow.mesh.visible = briefFolio.visible;
+      if (briefFolio.visible) {
+        const bfH = Math.max(0.3, 1 - Math.max(0, briefFolio.position.y - 0.05) * 0.55);
+        briefShadow.mesh.position.set(briefFolio.position.x + 0.08, 0.025, briefFolio.position.z + 0.08);
+        briefShadow.mesh.scale.set(2.42 * (1.18 + briefFolio.position.y * 0.22), 1.82 * (1.18 + briefFolio.position.y * 0.22), 1);
+        briefShadow.mesh.rotation.z = -briefFolio.rotation.y;
+        briefShadow.mat.opacity = briefShadow.baseOpacity * bfH;
+      }
 
       const tbcStep = smooth(0.84, 0.91, p);
       const scoreVal = briefIn < 0.35 ? 14 : tbcStep < 0.4 ? 28 : 46;
@@ -858,53 +1177,73 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
       dust.position.y = Math.sin(t * 0.35) * 0.07;
 
-      // Smooth continuous camera + responsive desktop-right / portrait-centered framing
+      // Silky damped camera dolly (zero GC allocations)
       const ck = sampleCamKeys(p);
       const isPortrait = aspect < 0.95;
       const distScale = isPortrait ? Math.min(1.85, 1.18 / Math.max(0.52, aspect)) : 1.0;
-      const desktopShiftX = aspect >= 1.15 ? -0.22 : 0; // Keeps tray well inside right edge and entire desk clear below top caption!
+      const desktopShiftX = aspect >= 1.15 ? -0.22 : 0;
 
       if (!dragging) {
-        view.yaw = lerp(view.yaw, 0, 0.09);
-        view.pitch = lerp(view.pitch, 0, 0.09);
+        view.yaw = THREE.MathUtils.damp(view.yaw, 0, 5.5, dt);
+        view.pitch = THREE.MathUtils.damp(view.pitch, 0, 5.5, dt);
       }
 
       const tx = ck.look[0] + (isPortrait ? 0.1 : desktopShiftX);
       const ty = ck.look[1] + (isPortrait ? -0.15 : 0);
       const tz = ck.look[2];
 
-      const camX = ck.pos[0] + (isPortrait ? 0.1 : desktopShiftX * 0.75) + view.px * 1.1 + Math.sin(view.yaw) * 1.6;
-      const camY = ck.pos[1] * (isPortrait ? 1.15 : 1.0) - view.py * 0.55 + Math.sin(view.pitch) * 0.9;
-      const camZ = tz + (ck.pos[2] - tz) * distScale;
+      camTargetPos.set(
+        ck.pos[0] + (isPortrait ? 0.1 : desktopShiftX * 0.75) + view.px * 1.1 + Math.sin(view.yaw) * 1.6,
+        ck.pos[1] * (isPortrait ? 1.15 : 1.0) - view.py * 0.55 + Math.sin(view.pitch) * 0.9,
+        tz + (ck.pos[2] - tz) * distScale,
+      );
+      camTargetLook.set(tx, ty, tz);
 
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(tx, ty, tz);
+      if (!camInitialized) {
+        camCurPos.copy(camTargetPos);
+        camCurLook.copy(camTargetLook);
+        camInitialized = true;
+      } else {
+        camCurPos.x = THREE.MathUtils.damp(camCurPos.x, camTargetPos.x, 8.0, dt);
+        camCurPos.y = THREE.MathUtils.damp(camCurPos.y, camTargetPos.y, 8.0, dt);
+        camCurPos.z = THREE.MathUtils.damp(camCurPos.z, camTargetPos.z, 8.0, dt);
+        camCurLook.x = THREE.MathUtils.damp(camCurLook.x, camTargetLook.x, 9.0, dt);
+        camCurLook.y = THREE.MathUtils.damp(camCurLook.y, camTargetLook.y, 9.0, dt);
+        camCurLook.z = THREE.MathUtils.damp(camCurLook.z, camTargetLook.z, 9.0, dt);
+      }
+
+      camera.position.copy(camCurPos);
+      camera.lookAt(camCurLook);
     };
 
-    // Main loop with delta-time damping (consistent across 30/60/144Hz), paused off-screen or hidden tab
+    // Main loop powered by THREE.Timer (r188 standard), paused off-screen or hidden tab
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
     let currentP = 0;
     let inView = false;
     let rafId = 0;
-    let prevTime = performance.now();
-    const clock = new THREE.Clock();
+    let shownBar = -1;
     const watch = { n: 0, sum: 0, done: false };
 
-    const tick = (now) => {
+    const tick = () => {
       if (!inView || document.hidden) {
         rafId = 0;
         return;
       }
-      const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
-      prevTime = now;
+      timer.update();
+      const dt = Math.min(0.05, Math.max(0.001, timer.getDelta()));
+      const elapsed = timer.getElapsed();
       const t0 = performance.now();
       rafId = requestAnimationFrame(tick);
 
       const targetP = clamp01((window.scrollY - sectionTopDoc) / sectionTotalScroll);
-      const damp = 1 - Math.exp(-9 * dt);
-      currentP = lerp(currentP, targetP, damp);
-      peekAmt = lerp(peekAmt, peekRef.current ? 1 : 0, 1 - Math.exp(-14 * dt));
+      currentP = THREE.MathUtils.damp(currentP, targetP, 7.5, dt);
+      peekAmt = THREE.MathUtils.damp(peekAmt, peekRef.current ? 1 : 0, 12.0, dt);
+      lampAmt = THREE.MathUtils.damp(lampAmt, lampRef.current ? 1 : 0, 6.5, dt);
 
-      if (progressFillRef.current) {
+      if (progressFillRef.current && Math.abs(currentP - shownBar) > 0.0005) {
+        shownBar = currentP;
         progressFillRef.current.style.transform = `scaleX(${currentP.toFixed(4)})`;
       }
 
@@ -915,7 +1254,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
         setChapter(safeIdx);
       }
 
-      applyTimeline(currentP, clock.getElapsedTime());
+      applyTimeline(currentP, elapsed, dt);
       renderer.render(scene, camera);
 
       if (!watch.done) {
@@ -933,7 +1272,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
 
     const startLoop = () => {
       if (!rafId && inView && !document.hidden) {
-        prevTime = performance.now();
+        timer.update();
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -948,7 +1287,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
     const onVis = () => { if (!document.hidden) startLoop(); };
     document.addEventListener('visibilitychange', onVis);
 
-    applyTimeline(0, 0);
+    applyTimeline(0, 0, 0.016);
     renderer.render(scene, camera);
 
     return () => {
@@ -960,12 +1299,20 @@ export function ScrollDeskStory({ onFocusComposer }) {
       window.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
+      timer.dispose?.();
+      envRT.dispose();
+      const disposedTextures = new Set();
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach((m) => {
-            if (m.map) m.map.dispose();
+            Object.values(m).forEach((val) => {
+              if (val?.isTexture && !disposedTextures.has(val)) {
+                disposedTextures.add(val);
+                val.dispose();
+              }
+            });
             m.dispose();
           });
         }
@@ -1133,7 +1480,7 @@ export function ScrollDeskStory({ onFocusComposer }) {
           </div>
         </div>
 
-        {/* 3D Card Provenance Inspector Popover (z-40 above header, clear of center stage) */}
+        {/* 3D Card Provenance Inspector Popover */}
         {inspected && (
           <div
             role="dialog"
