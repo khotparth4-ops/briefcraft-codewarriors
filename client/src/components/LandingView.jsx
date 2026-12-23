@@ -10,21 +10,19 @@ import {
   Sparkles,
   FileSearch,
 } from 'lucide-react';
-import { SAMPLE_REQUESTS } from '../lib/examples.js';
+import { SAMPLE_REQUESTS, CANONICAL_BAKERY_SAMPLE } from '../lib/examples.js';
 import { api } from '../lib/api.js';
 import { scanPreflight } from '../lib/preflightRadar.js';
 import { ProofCurtain } from './ProofCurtain.jsx';
 import { ScrollDeskStory } from './ScrollDeskStory.jsx';
 
 const LENS_OPTIONS = [
-  { id: 'auto', label: 'Auto-detect' },
+  { id: 'auto', label: 'Auto' },
   { id: 'web_dev', label: 'Web & app' },
-  { id: 'creator', label: 'Creator sponsorship' },
-  { id: 'video_editor', label: 'Video editing' },
-  { id: 'designer', label: 'Brand & design' },
+  { id: 'creator', label: 'Creator' },
+  { id: 'video_editor', label: 'Video' },
+  { id: 'designer', label: 'Brand' },
 ];
-
-const CURTAIN_DEMO_TEXT = 'Bhai ek accha sa 4-page site bana do jaldi for our Pune bakery with a WhatsApp order form before Diwali. Actually make it 8 pages total. Need unlimited revisions and payment after launch. Budget around Rs 60,000. Call +91 98220 44556.';
 
 export function LandingView({ text, setText, domain, setDomain, onSubmit, error, isSubmitting }) {
   const [listening, setListening] = useState(false);
@@ -58,7 +56,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
           io.unobserve(node);
         }
       },
-      { rootMargin: '0px 0px -80px 0px', threshold: 0.1 },
+      { rootMargin: '0px', threshold: 0.02 },
     );
     io.observe(node);
     return () => io.disconnect();
@@ -172,32 +170,36 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), reduced ? 0 : 420);
   }
 
+  const radarSummary = radar.total === 0
+    ? 'Instant trap scan runs as you type.'
+    : `${radar.total} ${radar.total === 1 ? 'item' : 'items'} detected locally`;
+
   return (
-    <main className="pb-14 pt-7 sm:pt-11">
+    <main className="pb-14 pt-5 sm:pt-7">
       <div className="mx-auto max-w-6xl px-3 sm:px-6">
-        {/* Asymmetric 12-Col Broadsheet Hero (Participant B Foundation + C Live Radar) */}
+        {/* Asymmetric 12-Col Broadsheet Hero — balanced height so primary CTA sits above 800px desktop fold */}
         <section
           aria-label="Client request composer and live pre-flight summary"
-          className="grid gap-7 border-b pb-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start"
+          className="grid gap-6 border-b pb-9 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start"
           style={{ borderColor: 'var(--accent-hi)' }}
         >
           {/* Left 7 Columns: Editorial Headline + Elevated Composer Desk */}
           <div className="min-w-0">
             <h1
               className="font-display font-normal"
-              style={{ fontSize: 'clamp(2.35rem, 5vw, 3.95rem)', lineHeight: 1.03 }}
+              style={{ fontSize: 'clamp(2.1rem, 4.4vw, 3.35rem)', lineHeight: 1.05 }}
             >
               Understand everything before you build anything.
             </h1>
-            <p className="mt-3.5 max-w-2xl text-base leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
-              Paste a messy client message from WhatsApp or email. BriefReady separates what the client confirmed
-              from vague wording, contradictions, risky terms, and missing dates — always quoting their exact words.
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed sm:text-base" style={{ color: 'var(--muted)' }}>
+              Paste a messy client message from WhatsApp or email. BriefReady separates confirmed facts from vague wording,
+              contradictions, risky terms, and missing dates — always quoting their exact words.
             </p>
 
             {/* Archival Paper Drafting Composer */}
-            <div className="paper-card mt-6 rounded-2xl p-4 sm:p-5">
-              {/* Project Type Lens Radio Group with full Arrow-key roving tabindex */}
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="paper-card mt-5 rounded-2xl p-3.5 sm:p-5">
+              {/* Single-row Project Type Lens Pills + right-aligned live counter */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Project type">
                   {LENS_OPTIONS.map((opt, idx) => {
                     const selected = domain === opt.id;
@@ -211,7 +213,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                         tabIndex={selected ? 0 : -1}
                         onClick={() => setDomain(opt.id)}
                         onKeyDown={(e) => handleLensKeyDown(e, idx)}
-                        className="btn-tactile min-h-11 rounded-full border px-3 text-xs font-medium sm:px-3.5 sm:text-sm"
+                        className="btn-tactile min-h-10 rounded-full border px-3 text-xs font-medium whitespace-nowrap"
                         style={{
                           backgroundColor: selected ? 'var(--btn-bg)' : 'var(--bg)',
                           color: selected ? 'var(--btn-fg)' : 'var(--muted)',
@@ -223,8 +225,8 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     );
                   })}
                 </div>
-                <span className="font-mono-code tabular-nums text-xs" style={{ color: tooLong ? 'var(--conf)' : 'var(--faint)' }}>
-                  {text.length.toLocaleString()} / 20,000
+                <span className="font-mono-code tabular-nums ml-auto text-xs whitespace-nowrap" style={{ color: tooLong ? 'var(--conf)' : 'var(--faint)' }}>
+                  {`${text.length.toLocaleString()} / 20,000`}
                 </span>
               </div>
 
@@ -234,12 +236,12 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               <textarea
                 ref={textareaRef}
                 id="client-request-input"
-                rows={6}
+                rows={5}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Paste any client request here (WhatsApp message, email, or call notes — English, Hindi, or Hinglish)…"
-                className="w-full resize-y rounded-xl border p-3.5 text-base leading-relaxed focus:outline-none"
+                className="w-full resize-y rounded-xl border p-3.5 text-sm leading-relaxed transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] sm:text-base"
                 style={{
                   backgroundColor: 'var(--bg)',
                   borderColor: tooLong ? 'var(--conf)' : 'var(--line)',
@@ -247,7 +249,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                 }}
               />
 
-              {/* Quiet Mono Pre-Flight Radar Marginalia Strip (along 1px brass rule) */}
+              {/* Quiet Mono Pre-Flight Radar Marginalia Strip */}
               <div
                 aria-live="polite"
                 className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
@@ -258,15 +260,11 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     <Radar className="size-3.5 shrink-0" aria-hidden="true" />
                     Pre-flight
                   </span>
-                  {radar.total === 0 ? (
-                    <span style={{ color: 'var(--faint)' }}>Instant trap scan runs as you type.</span>
-                  ) : (
-                    <span className="font-mono-code tabular-nums" style={{ color: 'var(--muted)' }}>
-                      {radar.total} item{radar.total === 1 ? '' : 's'} detected locally
-                    </span>
-                  )}
+                  <span className={radar.total > 0 ? 'font-mono-code tabular-nums' : ''} style={{ color: radar.total > 0 ? 'var(--muted)' : 'var(--faint)' }}>
+                    {radarSummary}
+                  </span>
                 </div>
-                <span className="font-mono-code text-[11px]" style={{ color: 'var(--faint)' }}>
+                <span className="font-mono-code hidden text-[11px] sm:inline" style={{ color: 'var(--faint)' }}>
                   Ctrl+Enter to review
                 </span>
               </div>
@@ -275,7 +273,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               {(error || tooShort || tooLong || uploadError || uploadStatus) && (
                 <div className="mt-2 text-xs" role="alert" aria-live="polite">
                   {error && <span style={{ color: 'var(--conf)' }}>{error}</span>}
-                  {!error && tooShort && <span style={{ color: 'var(--vague)' }}>Add a little more detail: at least 20 characters ({trimmedLen} so far).</span>}
+                  {!error && tooShort && <span style={{ color: 'var(--vague)' }}>{`Add a little more detail: at least 20 characters (${trimmedLen} so far).`}</span>}
                   {!error && tooLong && <span style={{ color: 'var(--conf)' }}>Request exceeds the 20,000-character limit.</span>}
                   {!error && !tooShort && !tooLong && uploadError && <span style={{ color: 'var(--conf)' }}>{uploadError}</span>}
                   {!error && !tooShort && !tooLong && !uploadError && uploadStatus && <span style={{ color: 'var(--ok)' }}>{uploadStatus}</span>}
@@ -283,7 +281,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               )}
 
               {/* Input Actions */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3.5" style={{ borderColor: 'var(--line)' }}>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -329,8 +327,8 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               </div>
             </div>
 
-            {/* 3 Sample Request Cards */}
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            {/* 3 Sample Request Cards — uniform title-to-body spacing via justify-start + gap-1.5 */}
+            <div className="mt-3.5 grid gap-2 sm:grid-cols-3">
               {SAMPLE_REQUESTS.map((ex) => (
                 <button
                   key={ex.id}
@@ -339,11 +337,11 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     setText(ex.text);
                     setDomain(ex.domain);
                   }}
-                  className="btn-tactile desk-card-hover flex min-h-11 flex-col justify-between rounded-xl border p-3 text-left"
+                  className="btn-tactile desk-card-hover flex min-h-11 flex-col justify-start gap-1.5 rounded-xl border p-3 text-left"
                   style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
                 >
-                  <span className="text-xs font-semibold">{ex.label}</span>
-                  <span className="mt-1 line-clamp-2 text-[11px] leading-snug" style={{ color: 'var(--faint)' }}>
+                  <span className="text-xs font-semibold leading-snug">{ex.label}</span>
+                  <span className="line-clamp-2 text-[11px] leading-snug" style={{ color: 'var(--faint)' }}>
                     {ex.text}
                   </span>
                 </button>
@@ -351,21 +349,21 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
             </div>
           </div>
 
-          {/* Right 5 Columns: Genuine Dynamic Broadsheet Pre-Flight Specimen (driven 100% by live scanPreflight) */}
+          {/* Right 5 Columns: Genuine Dynamic Broadsheet Pre-Flight Specimen aligned at column top */}
           <aside
             aria-label="Live pre-flight scan summary"
-            className="paper-card rounded-2xl border-t-2 p-5 lg:mt-6"
+            className="paper-card rounded-2xl border-t-2 p-5"
             style={{ borderTopColor: 'var(--accent)' }}
           >
             <div className="flex items-baseline justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
               <h2 className="font-display text-xl font-normal">Pre-flight sheet</h2>
-              <span className="font-mono-code tabular-nums text-xs" style={{ color: radar.total > 0 ? 'var(--accent)' : 'var(--faint)' }}>
+              <span className="font-mono-code tabular-nums text-xs whitespace-nowrap" style={{ color: radar.total > 0 ? 'var(--accent)' : 'var(--faint)' }}>
                 {radar.total > 0 ? `${radar.total} flagged` : 'Waiting for text'}
               </span>
             </div>
 
             {trimmedLen < 8 ? (
-              <div className="py-6 text-sm" style={{ color: 'var(--muted)' }}>
+              <div className="py-5 text-sm" style={{ color: 'var(--muted)' }}>
                 <div className="flex items-center gap-2 font-medium" style={{ color: 'var(--ink)' }}>
                   <FileSearch className="size-4" style={{ color: 'var(--accent)' }} aria-hidden="true" />
                   Live client-side preview
@@ -376,7 +374,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                 </p>
                 <button
                   type="button"
-                  onClick={() => focusComposer(CURTAIN_DEMO_TEXT, 'web_dev')}
+                  onClick={() => focusComposer(CANONICAL_BAKERY_SAMPLE, 'web_dev')}
                   className="btn-tactile mt-4 inline-flex min-h-11 items-center rounded-lg border px-3.5 text-xs font-semibold"
                   style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                 >
@@ -385,33 +383,39 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               </div>
             ) : (
               <div className="divide-y text-sm" style={{ borderColor: 'var(--line)' }}>
-                <div className="py-3.5">
+                <div className="py-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.vague.length ? 'var(--vague)' : 'var(--faint)' }}>
                     <span>Vague wording</span>
                     <span className="font-mono-code tabular-nums">{radar.vague.length}</span>
                   </div>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                    {radar.vague.length
-                      ? radar.vague.slice(0, 6).map((w, i) => (
-                          <span key={w}>{i > 0 ? ' ' : ''}<span className="hl-unclear rounded-xs px-1">{w}</span></span>
-                        ))
-                      : 'No vague words matched locally.'}
-                  </p>
+                  {radar.vague.length ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {radar.vague.slice(0, 6).map((w) => (
+                        <span key={w} className="hl-unclear inline-flex items-center text-xs leading-snug">{w}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>No vague words matched locally.</p>
+                  )}
                 </div>
 
-                <div className="py-3.5">
+                <div className="py-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.conflicts.length ? 'var(--conf)' : 'var(--faint)' }}>
                     <span>Count conflicts</span>
                     <span className="font-mono-code tabular-nums">{radar.conflicts.length}</span>
                   </div>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                    {radar.conflicts.length
-                      ? radar.conflicts.map((c) => <span key={c} className="hl-conflict mr-1 rounded-xs px-1">{c}</span>)
-                      : 'No conflicting page/day counts found.'}
-                  </p>
+                  {radar.conflicts.length ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {radar.conflicts.map((c) => (
+                        <span key={c} className="hl-conflict inline-flex items-center text-xs leading-snug">{c}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>No conflicting page or day counts found.</p>
+                  )}
                 </div>
 
-                <div className="py-3.5">
+                <div className="py-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.risks.length ? 'var(--conf)' : 'var(--faint)' }}>
                     <span className="inline-flex items-center gap-1.5">
                       <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -419,14 +423,18 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     </span>
                     <span className="font-mono-code tabular-nums">{radar.risks.length}</span>
                   </div>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                    {radar.risks.length
-                      ? radar.risks.slice(0, 3).map((r) => <span key={r} className="hl-conflict mr-1 rounded-xs px-1">{r}</span>)
-                      : 'No risky payment or revision clauses matched.'}
-                  </p>
+                  {radar.risks.length ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {radar.risks.slice(0, 3).map((r) => (
+                        <span key={r} className="hl-conflict inline-flex items-center text-xs leading-snug">{r}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>No risky payment or revision clauses matched.</p>
+                  )}
                 </div>
 
-                <div className="py-3.5">
+                <div className="py-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.dates.length ? 'var(--accent)' : 'var(--faint)' }}>
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarClock className="size-3.5" aria-hidden="true" />
@@ -434,14 +442,14 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     </span>
                     <span className="font-mono-code tabular-nums">{radar.dates.length}</span>
                   </div>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                  <p className="mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>
                     {radar.dates.length
                       ? radar.dates.join(', ')
                       : 'No festival or relative deadline phrases found.'}
                   </p>
                 </div>
 
-                <div className="py-3.5">
+                <div className="py-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: radar.piiCount ? 'var(--ok)' : 'var(--faint)' }}>
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -449,7 +457,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     </span>
                     <span className="font-mono-code tabular-nums">{radar.piiCount}</span>
                   </div>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                  <p className="mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>
                     {radar.piiCount
                       ? 'Masked automatically before any AI call.'
                       : 'No email, phone, PAN, or UPI ID detected.'}
@@ -458,7 +466,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
               </div>
             )}
 
-            <p className="mt-3 border-t pt-3 text-[11px] leading-relaxed" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
+            <p className="mt-3 border-t pt-3 text-xs leading-relaxed" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
               Client-side preview only. Click <strong>Review request</strong> to run full quote verification,
               date suggestions, Terms Guard replies, and the 4-stage editable brief.
             </p>
@@ -466,7 +474,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         </section>
 
         {/* Interactive Draggable Brass Proof Curtain */}
-        <ProofCurtain onTryExample={() => focusComposer(CURTAIN_DEMO_TEXT, 'web_dev')} />
+        <ProofCurtain onTryExample={() => focusComposer(CANONICAL_BAKERY_SAMPLE, 'web_dev')} />
       </div>
 
       {/* Full-Bleed Pure-Timeline 5-Chapter 3D Walnut Drafting Desk Story */}
@@ -476,11 +484,11 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
       <section
         ref={proofBandRef}
         aria-labelledby="proof-band-heading"
-        className="py-14"
+        className="py-12 sm:py-14"
         style={{ backgroundColor: 'var(--band)' }}
       >
         <div className="mx-auto max-w-6xl px-3 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
+          <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div className="reveal-item" data-visible={proofVisible}>
               <p className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                 Measured by code, not assumed
@@ -501,6 +509,12 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                 style={{ backgroundColor: 'var(--accent)' }}
               />
               <table className="w-full border-collapse">
+                <thead className="sr-only">
+                  <tr>
+                    <th>Metric</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {[
                     { num: '0%', good: true, title: 'Unsupported confirmations', sub: 'Code rejects any claim lacking a verbatim quote in the client’s text' },
@@ -509,23 +523,24 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
                     { num: '0 bytes', good: false, title: 'Client text stored on server', sub: 'History stays in your browser; shared links compress into the URL hash' },
                   ].map((row) => (
                     <tr key={row.title}>
-                      <td
-                        className="font-display tabular-nums w-2/5 border-b border-r py-4 pr-4 text-3xl font-normal sm:text-4xl"
+                      <th
+                        scope="row"
+                        className="font-display tabular-nums whitespace-nowrap border-b border-r py-4 pr-4 text-left text-2xl font-normal sm:w-[34%] sm:text-4xl"
                         style={{
-                          borderColor: 'color-mix(in srgb, var(--accent) 38%, transparent)',
+                          borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
                           color: row.good ? 'var(--ok)' : 'var(--ink)',
                         }}
                       >
                         {row.num}
-                      </td>
+                      </th>
                       <td
                         className="border-b py-4 pl-4 text-sm sm:pl-5 sm:text-base"
-                        style={{ borderColor: 'color-mix(in srgb, var(--accent) 38%, transparent)' }}
+                        style={{ borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)' }}
                       >
                         <span className="font-medium">{row.title}</span>
-                        <small className="mt-0.5 block text-xs" style={{ color: 'var(--faint)' }}>
+                        <span className="mt-0.5 block text-xs" style={{ color: 'var(--muted)' }}>
                           {row.sub}
-                        </small>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -536,7 +551,7 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
         </div>
       </section>
 
-      <footer className="mx-auto mt-10 max-w-6xl border-t px-3 pt-6 text-xs sm:px-6" style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}>
+      <footer className="mx-auto mt-10 max-w-6xl border-t px-3 pt-6 text-xs sm:px-6" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="size-3.5" aria-hidden="true" />

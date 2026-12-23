@@ -11,7 +11,6 @@ import {
   Info,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { ReadinessNeedleGauge } from './ReadinessNeedleGauge.jsx';
 
@@ -50,14 +49,6 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
     : requirements.filter((r) => r.status === filter);
 
   const showConflicts = filter === 'all' || filter === 'conflicts';
-
-  const scoreColor = readiness.score >= 80
-    ? 'var(--ok)'
-    : readiness.score >= 55
-      ? 'var(--accent)'
-      : readiness.score >= 30
-        ? 'var(--vague)'
-        : 'var(--conf)';
 
   return (
     <div className="space-y-5">
@@ -111,7 +102,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
 
       {/* Readiness Score Card with Calibrated Analog Brass-Needle Gauge */}
       <section className="paper-card rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <p className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--accent)' }}>
               Readiness instrument · {result?.lens?.name || 'General'}
@@ -132,11 +123,11 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
           />
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setShowBreakdown((s) => !s)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           >
             {showBreakdown ? 'Hide score math' : 'How score is calculated'}
@@ -158,7 +149,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
                 setTimeout(() => setCopiedSummary(false), 1600);
               } catch { /* ignore */ }
             }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+            className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           >
             {copiedSummary ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
@@ -186,7 +177,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
       </section>
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter findings by status">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter findings">
         {[
           { id: 'all', label: `All (${requirements.length + contradictions.length})` },
           { id: 'confirmed', label: `Confirmed (${counts.confirmed})` },
@@ -200,10 +191,9 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
             <button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setFilter(tab.id)}
-              className="min-h-10 rounded-full border px-3 text-xs font-medium transition-colors"
+              className="btn-tactile min-h-11 rounded-full border px-3.5 text-xs font-medium transition-colors"
               style={{
                 backgroundColor: active ? 'var(--btn-bg)' : 'var(--paper)',
                 color: active ? 'var(--btn-fg)' : 'var(--muted)',
@@ -297,7 +287,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
                   boxShadow: active ? '0 0 0 2px var(--accent-soft)' : 'none',
                 }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
@@ -316,14 +306,14 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
                     >
                       {impact.label}
                     </span>
-                    <span className="font-mono-code text-[11px] uppercase" style={{ color: 'var(--faint)' }}>
-                      {r.category.replace(/_/g, ' ')}
-                    </span>
                   </div>
-                  <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>{r.id}</span>
+                  <span className="font-mono-code shrink-0 text-xs" style={{ color: 'var(--faint)' }}>{r.id}</span>
                 </div>
 
                 <h4 className="mt-2 text-sm font-semibold">{r.title}</h4>
+                <p className="font-mono-code mt-0.5 text-[11px] uppercase" style={{ color: 'var(--faint)' }}>
+                  {r.category.replace(/_/g, ' ')}
+                </p>
                 {r.detail && r.detail !== r.title && (
                   <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
                     {r.detail}
@@ -359,7 +349,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
 
                 {r.flags?.length > 0 && (
                   <p className="mt-2 inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--rev)' }}>
-                    <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+                    <Info className="size-3 shrink-0" aria-hidden="true" />
                     {r.flags.join(' · ')}
                   </p>
                 )}
@@ -382,7 +372,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onNextSta
         <button
           type="button"
           onClick={onNextStage}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+          className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
           style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
         >
           Next: Clarify open questions

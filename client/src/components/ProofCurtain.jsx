@@ -1,46 +1,145 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { GripVertical, ShieldCheck, AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react';
 
+function BeforeContent() {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+        <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--faint)' }}>
+          Before review · Raw WhatsApp message
+        </span>
+        <span className="font-mono-code text-xs font-medium" style={{ color: 'var(--conf)' }}>
+          6 hidden traps
+        </span>
+      </div>
+
+      <div className="mt-4 grid flex-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+        <div
+          className="rounded-xl border p-4 sm:p-5"
+          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--ink)' }}
+        >
+          <p className="font-display text-base leading-[1.9] sm:text-lg">
+            &ldquo;Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a{' '}
+            <span className="hl-unclear">modern</span>{' '}
+            <span className="hl-conflict">4-page site</span>{' '}
+            <span className="hl-unclear">quickly</span> (<span className="hl-unclear">jaldi, achha sa</span>) with a{' '}
+            <span className="hl-confirmed">WhatsApp order form</span>{' '}
+            <span className="hl-unclear">before Diwali</span>. Actually we need{' '}
+            <span className="hl-conflict">8 pages total</span>. Budget around Rs 60,000.{' '}
+            <span className="hl-conflict">Unlimited revisions</span> and{' '}
+            <span className="hl-conflict">payment after launch</span> please.&rdquo;
+          </p>
+        </div>
+
+        <div
+          className="flex flex-col justify-between rounded-xl border p-4"
+          style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
+        >
+          <div>
+            <p className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+              Why raw requests go wrong
+            </p>
+            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+              <li>• Conflicting page counts (4 vs 8) get guessed silently.</li>
+              <li>• Vague phrases (&ldquo;jaldi&rdquo;, &ldquo;achha sa&rdquo;) mean different things to each side.</li>
+              <li>• Risky payment &amp; revision clauses eat weeks of unpaid work.</li>
+              <li>• Raw email &amp; phone leak if pasted directly into AI tools.</li>
+            </ul>
+          </div>
+          <p className="mt-3 text-xs font-medium" style={{ color: 'var(--faint)' }}>
+            Compare against the verified dossier on the other side.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AfterContent() {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+        <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--ok)' }}>
+          After review · Quote-verified dossier
+        </span>
+        <span className="font-mono-code tabular-nums rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: 'var(--vague-bg)', color: 'var(--vague)' }}>
+          Readiness: 24/100 · Not ready
+        </span>
+      </div>
+
+      {/* Equal-height 2x2 grid — zero vertical stagger between columns */}
+      <div className="mt-4 grid flex-1 items-stretch gap-3.5 md:grid-cols-2">
+        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
+          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
+            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+            Confirmed · Exact quote match
+          </div>
+          <p className="mt-2 font-medium">WhatsApp order form for Crumb &amp; Co</p>
+          <p className="mt-2 text-xs leading-[1.8]"><span className="hl-confirmed">&ldquo;WhatsApp order form&rdquo;</span></p>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--conf)' }}>
+          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--conf)' }}>
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+            Conflict held open · Never auto-resolved
+          </div>
+          <p className="mt-2 text-xs leading-[1.9]">
+            <span className="hl-conflict">&ldquo;4-page site&rdquo;</span> vs. <span className="hl-conflict">&ldquo;8 pages total&rdquo;</span>
+          </p>
+          <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>Added as #1 high-impact client question.</p>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
+          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+            <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+            Festival date suggested · Needs confirmation
+          </div>
+          <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+            &ldquo;before Diwali&rdquo; maps to <strong>Sat, 7 Nov 2026</strong>. Confirmation question drafted.
+          </p>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
+          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            2 PII masked + 2 Terms Guard replies
+          </div>
+          <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+            Email &amp; phone masked before AI. Polite pushback ready for &ldquo;unlimited revisions&rdquo; and &ldquo;payment after launch&rdquo;.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * Interactive Brass Proof Curtain:
- * - Zero layout-property drag animation: handle moves purely via GPU transform: translate3d().
- * - Rect cached ONCE on pointerdown + ResizeObserver width tracking (zero getBoundingClientRect on move).
- * - Multi-touch protected via activePointerId tracking.
- * - Vertical phone scrolling preserved: touch-action: pan-y on stage, touch-action: none ONLY on handle.
- * - Full screen-reader copy of the raw Before message included via sr-only.
+ * Responsive Brass Proof Curtain:
+ * - Mobile (< 640px): clean full-width segmented switcher (zero mid-word clipping, zero knob over text).
+ * - Desktop (>= 640px): same-cell CSS Grid overlay (zero vertical clipping), GPU translate3d() divider
+ *   with handle anchored cleanly in the top header band (never covers body text), full line/stage drag.
  */
 export function ProofCurtain({ onTryExample }) {
-  const [split, setSplit] = useState(52);
-  const [stageWidth, setStageWidth] = useState(0);
+  const [split, setSplit] = useState(50);
+  const [mobileTab, setMobileTab] = useState('before');
   const [dragging, setDragging] = useState(false);
   const stageRef = useRef(null);
   const rectRef = useRef(null);
   const activePointerRef = useRef(null);
 
-  useEffect(() => {
-    const node = stageRef.current;
-    if (!node) return undefined;
-    const syncWidth = () => setStageWidth(node.clientWidth || 0);
-    syncWidth();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(syncWidth) : null;
-    ro?.observe(node);
-    return () => ro?.disconnect();
-  }, []);
-
   function updateFromClientX(clientX) {
     const rect = rectRef.current;
     if (!rect || rect.width <= 0) return;
     const pct = Math.round(((clientX - rect.left) / rect.width) * 100);
-    setSplit(Math.max(8, Math.min(92, pct)));
+    setSplit(Math.max(0, Math.min(100, pct)));
   }
 
   function handlePointerDown(e) {
-    if (activePointerRef.current !== null) return; // Ignore secondary touch points
+    if (activePointerRef.current !== null) return;
     const stage = stageRef.current;
     if (!stage) return;
     activePointerRef.current = e.pointerId;
     rectRef.current = stage.getBoundingClientRect();
-    setStageWidth(rectRef.current.width);
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setDragging(true);
     updateFromClientX(e.clientX);
@@ -60,46 +159,46 @@ export function ProofCurtain({ onTryExample }) {
   }
 
   function handleKeyDown(e) {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit((s) => Math.max(8, s - 6)); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit((s) => Math.min(92, s + 6)); }
-    else if (e.key === 'Home') { e.preventDefault(); setSplit(12); }
-    else if (e.key === 'End') { e.preventDefault(); setSplit(88); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit((s) => Math.max(0, s - 6)); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit((s) => Math.min(100, s + 6)); }
+    else if (e.key === 'Home') { e.preventDefault(); setSplit(0); }
+    else if (e.key === 'End') { e.preventDefault(); setSplit(100); }
   }
 
-  const handleX = Math.round((split / 100) * stageWidth);
-
   return (
-    <section className="mt-14" aria-labelledby="curtain-heading">
+    <section className="mt-12" aria-labelledby="curtain-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
             Before and after comparison
           </p>
-          <h2 id="curtain-heading" className="font-display text-balance mt-1 text-3xl font-normal leading-tight sm:text-4xl">
-            Drag the brass rule to see what BriefReady catches.
+          <h2 id="curtain-heading" className="font-display mt-1 text-3xl font-normal leading-tight sm:text-4xl">
+            Compare the raw message against the verified brief.
           </h2>
         </div>
-        <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--muted)' }}>
+
+        {/* Desktop presets */}
+        <div className="hidden items-center gap-2 text-xs sm:flex">
           <button
             type="button"
-            onClick={() => setSplit(84)}
+            onClick={() => setSplit(100)}
             className="btn-tactile min-h-11 rounded-full border px-3.5 font-medium"
             style={{
-              borderColor: split >= 68 ? 'var(--accent)' : 'var(--line)',
+              borderColor: split >= 85 ? 'var(--accent)' : 'var(--line)',
               backgroundColor: 'var(--paper)',
-              color: split >= 68 ? 'var(--accent)' : 'var(--muted)',
+              color: split >= 85 ? 'var(--accent)' : 'var(--muted)',
             }}
           >
             Raw message
           </button>
           <button
             type="button"
-            onClick={() => setSplit(16)}
+            onClick={() => setSplit(0)}
             className="btn-tactile min-h-11 rounded-full border px-3.5 font-medium"
             style={{
-              borderColor: split <= 32 ? 'var(--accent)' : 'var(--line)',
+              borderColor: split <= 15 ? 'var(--accent)' : 'var(--line)',
               backgroundColor: 'var(--paper)',
-              color: split <= 32 ? 'var(--accent)' : 'var(--muted)',
+              color: split <= 15 ? 'var(--accent)' : 'var(--muted)',
             }}
           >
             Verified brief
@@ -107,134 +206,98 @@ export function ProofCurtain({ onTryExample }) {
         </div>
       </div>
 
-      {/* Screen-reader readable transcript of the Before message */}
+      {/* MOBILE (< 640px): clean full-width segmented switcher — ZERO clipping or overlap */}
+      <div className="mt-4 sm:hidden">
+        <div
+          className="grid grid-cols-2 gap-1 rounded-xl border p-1"
+          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--band)' }}
+          role="tablist"
+          aria-label="Compare raw message and verified brief"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'before'}
+            onClick={() => setMobileTab('before')}
+            className="btn-tactile min-h-11 rounded-lg text-xs font-semibold"
+            style={{
+              backgroundColor: mobileTab === 'before' ? 'var(--paper)' : 'transparent',
+              color: mobileTab === 'before' ? 'var(--ink)' : 'var(--muted)',
+            }}
+          >
+            Raw message
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'after'}
+            onClick={() => setMobileTab('after')}
+            className="btn-tactile min-h-11 rounded-lg text-xs font-semibold"
+            style={{
+              backgroundColor: mobileTab === 'after' ? 'var(--paper)' : 'transparent',
+              color: mobileTab === 'after' ? 'var(--ink)' : 'var(--muted)',
+            }}
+          >
+            Verified brief
+          </button>
+        </div>
+        <div
+          className="paper-card mt-3 rounded-2xl p-4"
+          style={{ backgroundColor: mobileTab === 'before' ? 'var(--band)' : 'var(--paper)' }}
+        >
+          {mobileTab === 'before' ? <BeforeContent /> : <AfterContent />}
+        </div>
+      </div>
+
+      {/* Screen-reader full transcript of the Before message for desktop */}
       <p className="sr-only">
-        Raw client WhatsApp message before review: Bhai ek accha sa 4-page site bana do jaldi for our Pune bakery with a WhatsApp order form before Diwali. Actually make it 8 pages total. Need unlimited revisions and payment after launch. Call +91 98220 44556.
+        Raw client WhatsApp message before review: Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a modern 4-page site quickly (jaldi, achha sa) with a WhatsApp order form before Diwali. Actually we need 8 pages total. Budget around Rs 60,000. Unlimited revisions and payment after launch please.
       </p>
 
-      {/* Interactive Clip-Path Stage (allows vertical page scroll on touch devices) */}
+      {/* DESKTOP (>= 640px): Same-cell CSS Grid overlay — ZERO height clipping, handle in top header band */}
       <div
         ref={stageRef}
-        className="paper-card relative mt-5 select-none overflow-hidden rounded-2xl"
-        style={{ touchAction: 'pan-y' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        className="paper-card relative mt-5 hidden select-none overflow-hidden rounded-2xl sm:grid"
+        style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'ew-resize' }}
       >
-        {/* UNDER LAYER: BriefReady Verified Proof Output */}
-        <div className="p-5 sm:p-8" style={{ backgroundColor: 'var(--paper)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
-            <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-              After review · Quote-verified dossier
-            </span>
-            <span className="font-mono-code tabular-nums rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: 'var(--vague-bg)', color: 'var(--vague)' }}>
-              Readiness: 24/100 · Not ready
-            </span>
-          </div>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="space-y-2.5 text-sm">
-              <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                  Confirmed · Exact quote match
-                </div>
-                <p className="mt-1 font-medium">WhatsApp order form for Pune bakery</p>
-                <p className="mt-0.5 text-xs"><span className="hl-confirmed px-1">&ldquo;WhatsApp order form&rdquo;</span></p>
-              </div>
-
-              <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--conf)' }}>
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--conf)' }}>
-                  <AlertTriangle className="size-3.5" aria-hidden="true" />
-                  Conflict held open · Never auto-resolved
-                </div>
-                <p className="mt-1 text-xs">
-                  <span className="hl-conflict px-1">&ldquo;4-page site&rdquo;</span> vs. <span className="hl-conflict px-1">&ldquo;8 pages total&rdquo;</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 text-sm">
-              <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                  <CalendarClock className="size-3.5" aria-hidden="true" />
-                  Festival date suggested · Needs confirmation
-                </div>
-                <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                  &ldquo;before Diwali&rdquo; maps to <strong>Sat, 7 Nov 2026</strong>. Question drafted.
-                </p>
-              </div>
-
-              <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}>
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--ok)' }}>
-                  <ShieldCheck className="size-3.5" aria-hidden="true" />
-                  Phone masked + 2 Terms Guard replies
-                </div>
-                <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                  Personal contact details masked before AI. Polite pushback written for &ldquo;unlimited revisions&rdquo; and &ldquo;payment after launch&rdquo;.
-                </p>
-              </div>
-            </div>
-          </div>
+        <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
+          <AfterContent />
         </div>
 
-        {/* TOP LAYER: Raw Messy Client WhatsApp Message, clipped via compositor clip-path */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 p-5 sm:p-8"
+          className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
           style={{
             backgroundColor: 'var(--band)',
             clipPath: `inset(0 ${100 - split}% 0 0)`,
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
-            <span className="font-mono-code text-xs font-semibold" style={{ color: 'var(--faint)' }}>
-              Before review · Raw WhatsApp message
-            </span>
-            <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>
-              6 hidden traps
-            </span>
-          </div>
-
-          <div
-            className="mt-5 max-w-2xl rounded-2xl border p-5 text-base leading-relaxed sm:text-lg"
-            style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--ink)' }}
-          >
-            <p className="font-display text-lg leading-relaxed sm:text-xl">
-              &ldquo;Bhai ek <span className="hl-unclear px-1">accha sa</span>{' '}
-              <span className="hl-conflict px-1">4-page site</span> bana do{' '}
-              <span className="hl-unclear px-1">jaldi</span> for our Pune bakery with a{' '}
-              <span className="hl-confirmed px-1">WhatsApp order form</span>{' '}
-              <span className="hl-unclear px-1">before Diwali</span>. Actually make it{' '}
-              <span className="hl-conflict px-1">8 pages total</span>. Need{' '}
-              <span className="hl-conflict px-1">unlimited revisions</span> and{' '}
-              <span className="hl-conflict px-1">payment after launch</span>. Call +91 98220 44556.&rdquo;
-            </p>
-            <p className="mt-3 text-xs" style={{ color: 'var(--faint)' }}>
-              Without BriefReady, teams guess the page count, miss the festival date buffer, and absorb unpaid revisions.
-            </p>
-          </div>
+          <BeforeContent />
         </div>
 
-        {/* Knurled Brass Divider Handle — pure GPU translate3d, touch-action: none ONLY on handle */}
+        {/* Pure GPU percentage translate3d divider — zero x=0 flash, handle sits in top header band */}
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center"
-          style={{
-            transform: `translate3d(${handleX}px, 0, 0)`,
-            willChange: dragging ? 'transform' : 'auto',
-          }}
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{ transform: `translate3d(${split}%, 0, 0)` }}
         >
           <div className="h-full w-0.5 -translate-x-1/2" style={{ backgroundColor: 'var(--accent-hi)' }} />
           <div
             role="slider"
             tabIndex={0}
             aria-label="Drag to compare raw client message and verified BriefReady brief"
-            aria-valuemin={8}
-            aria-valuemax={92}
+            aria-valuemin={0}
+            aria-valuemax={100}
             aria-valuenow={split}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             onKeyDown={handleKeyDown}
-            className="pointer-events-auto absolute -translate-x-1/2 flex size-11 items-center justify-center rounded-full border-2 shadow-md"
+            className="pointer-events-auto absolute left-0 top-3 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border-2 shadow-md"
             style={{
               backgroundColor: 'var(--walnut)',
               borderColor: 'var(--accent-hi)',

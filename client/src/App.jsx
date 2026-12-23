@@ -16,6 +16,9 @@ function getInitialTheme() {
   } catch {
     // ignore
   }
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
   return 'light';
 }
 
@@ -101,6 +104,7 @@ export function App() {
       };
       persistSession(nextSession);
       setStage(1);
+      window.scrollTo({ top: 0, behavior: 'auto' });
     } catch (err) {
       setError(err.message || 'Could not review the request. Please try again.');
     } finally {
@@ -332,6 +336,7 @@ export function App() {
           setDomain(item.domain || 'auto');
           setSession(item);
           setStage(1);
+          window.scrollTo({ top: 0, behavior: 'auto' });
         }}
         onDelete={(id) => {
           setHistory(deleteSession(id));

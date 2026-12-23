@@ -26,7 +26,14 @@ export function Stage3Scope({
       const data = await api.suggest(result.analysis, result?.lens?.id || 'web_dev');
       onSetSuggestions(data.suggestions || []);
     } catch (err) {
-      setIdeaError(err.message || 'Could not generate optional feature ideas.');
+      const rawMsg = String(err?.message || '');
+      const isUnavailable = err?.status === 503
+        || /GEMINI_API_KEY|not configured|unavailable|live ai/i.test(rawMsg);
+      setIdeaError(
+        isUnavailable
+          ? 'Optional AI feature ideas are available when Live AI is enabled on this deployment.'
+          : (rawMsg || 'Could not generate optional feature ideas.'),
+      );
     } finally {
       setLoadingIdeas(false);
     }

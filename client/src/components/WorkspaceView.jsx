@@ -101,8 +101,7 @@ export function WorkspaceView({
               style={{
                 backgroundColor: active ? 'var(--btn-bg)' : 'var(--paper)',
                 color: active ? 'var(--btn-fg)' : 'var(--ink)',
-                borderColor: active ? 'var(--btn-bg)' : 'var(--line)',
-                boxShadow: active ? 'inset 0 -2px 0 var(--accent-hi)' : 'none',
+                borderColor: active ? 'var(--accent-hi)' : 'var(--line)',
               }}
             >
               <span className="flex min-w-0 items-center gap-2">

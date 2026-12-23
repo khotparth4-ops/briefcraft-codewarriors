@@ -6,8 +6,8 @@ html[data-theme="light"] {
   --band: #ede6d8;
   --paper: #fdfaf4;
   --ink: #191612;
-  --muted: #52493d;
-  --faint: #6b6153;
+  --muted: #4b4236;
+  --faint: #5c5245;
   --line: #d4c8b4;
   --accent: #8a5a12;
   --accent-hi: #c8a15a;
@@ -67,7 +67,6 @@ html {
   background-color: var(--bg);
   color: var(--ink);
   font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -76,7 +75,7 @@ body {
   overflow-x: clip;
   background-color: var(--bg);
   color: var(--ink);
-  font-size: 15.5px;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -102,17 +101,16 @@ p {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Signature walnut-and-brass architectural ribbon (flat archival walnut, zero gradient slop) */
+/* Signature walnut-and-brass architectural ribbon (actual height transition, never squashes child bars) */
 .walnut-ribbon {
-  height: 11px;
+  height: 10px;
   background-color: var(--walnut);
   border-bottom: 1.5px solid var(--accent-hi);
-  transition: transform 220ms var(--ease-out);
-  transform-origin: top;
+  transition: height 200ms var(--ease-out);
 }
 
 html[data-view="workspace"] .walnut-ribbon {
-  transform: scaleY(0.45);
+  height: 5px;
 }
 
 /* Native CSS scroll-progress bar driven by compositor scroll timeline when supported */
@@ -121,7 +119,15 @@ html[data-view="workspace"] .walnut-ribbon {
   to { transform: scaleX(1); }
 }
 
+.scroll-progress-track {
+  height: 2px;
+  background-color: color-mix(in srgb, var(--line) 55%, transparent);
+  overflow: hidden;
+}
+
 .scroll-progress-bar {
+  height: 100%;
+  background-color: var(--accent);
   transform-origin: left center;
   transform: scaleX(0);
 }
@@ -140,7 +146,16 @@ html[data-view="workspace"] .walnut-ribbon {
   box-shadow: var(--shadow);
 }
 
-/* Tactile button press detent (Emil Kowalski press feedback, compositor-only) */
+/* Calibrated readiness gauge transitions (disabled cleanly under prefers-reduced-motion) */
+.gauge-needle {
+  transition: transform 260ms var(--ease-instrument);
+}
+
+.gauge-arc {
+  transition: stroke-dashoffset 260ms var(--ease-instrument), stroke 220ms ease;
+}
+
+/* Tactile button press detent (compositor-only) */
 .btn-tactile {
   transition: transform 150ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
 }
@@ -165,7 +180,7 @@ html[data-view="workspace"] .walnut-ribbon {
 .reveal-item {
   opacity: 0;
   transform: translate3d(0, 16px, 0);
-  transition: opacity 480ms var(--ease-instrument), transform 480ms var(--ease-instrument);
+  transition: opacity 440ms var(--ease-instrument), transform 440ms var(--ease-instrument);
 }
 
 .reveal-item[data-visible="true"] {
@@ -176,67 +191,67 @@ html[data-view="workspace"] .walnut-ribbon {
 .brass-rule-sweep {
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 640ms var(--ease-instrument);
+  transition: transform 580ms var(--ease-instrument);
 }
 
 .brass-rule-sweep[data-visible="true"] {
   transform: scaleX(1);
 }
 
-/* Status highlight underlines: distinguishable by BOTH color and line style (colorblind & print accessible) */
+/* Status highlight underlines: clean vertical padding so wavy/dashed lines never clip box edges or cut descenders */
+.hl-confirmed,
+.hl-unclear,
+.hl-needs_review,
+.hl-conflict,
+.hl-suspicious {
+  padding: 1px 5px 3px;
+  border-radius: 4px;
+  text-underline-offset: 2px;
+  text-decoration-skip-ink: auto;
+  text-decoration-thickness: 1.5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 .hl-confirmed {
   background: var(--ok-bg);
-  text-decoration: underline solid var(--ok);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: var(--ok);
 }
 
 .hl-unclear {
   background: var(--vague-bg);
-  text-decoration: underline dashed var(--vague);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--vague);
 }
 
 .hl-needs_review {
   background: var(--rev-bg);
-  text-decoration: underline dotted var(--rev);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--rev);
 }
 
 .hl-conflict,
 .hl-suspicious {
   background: var(--conf-bg);
-  text-decoration: underline wavy var(--conf);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--conf);
 }
 
-/* Forensic Proof-Brackets on active highlighted quote (pure CSS, zero layout thrash across panes) */
+/* Active highlight framing: zero layout width, zero CJK bracket reflow */
 .hl-active {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.hl-active::before {
-  content: "\300C";
-  color: var(--accent);
-  font-weight: 700;
-  margin-right: 1px;
-}
-
-.hl-active::after {
-  content: "\300D";
-  color: var(--accent);
-  font-weight: 700;
-  margin-left: 1px;
-}
-
-/* Segmented Light/Dark brass pill toggle */
+/* Segmented Light/Dark brass pill toggle (desktop/tablet >= 640px) */
 .theme-pill {
-  display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 2px;
@@ -268,16 +283,6 @@ html[data-view="workspace"] .walnut-ribbon {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
 }
 
-@media (max-width: 639px) {
-  .theme-pill button {
-    width: 40px;
-    height: 40px;
-  }
-  .theme-pill button[aria-pressed="true"] {
-    display: none;
-  }
-}
-
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -285,9 +290,6 @@ html[data-view="workspace"] .walnut-ribbon {
 
 /* Reduced motion: disable movement & transform animations while preserving gentle 150ms opacity fades */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   .scroll-progress-bar {
     animation: none !important;
   }
@@ -298,6 +300,12 @@ html[data-view="workspace"] .walnut-ribbon {
   .brass-rule-sweep {
     transform: scaleX(1) !important;
     transition: none !important;
+  }
+  .gauge-needle {
+    transition: none !important;
+  }
+  .gauge-arc {
+    transition: stroke 150ms ease !important;
   }
   .btn-tactile,
   .walnut-ribbon {
@@ -313,6 +321,7 @@ html[data-view="workspace"] .walnut-ribbon {
 @media print {
   .no-print,
   .walnut-ribbon,
+  .scroll-progress-track,
   .theme-pill {
     display: none !important;
   }

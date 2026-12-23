@@ -16,8 +16,7 @@ export function Header({
   const isLive = health?.mode === 'live';
   const progressBarRef = useRef(null);
 
-  // Use native CSS animation-timeline: scroll() when available; otherwise fall back
-  // to a ResizeObserver-cached maxScroll value (zero layout reads inside scroll events).
+  // Native CSS animation-timeline: scroll() when available; ResizeObserver-cached fallback otherwise.
   useEffect(() => {
     const bar = progressBarRef.current;
     if (!bar) return undefined;
@@ -77,16 +76,17 @@ export function Header({
           </button>
 
           <span
-            className="hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium md:inline-flex"
+            className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium sm:px-2.5 sm:text-xs"
             style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--paper)' }}
             title={isLive ? `Live AI (${health?.model})` : 'Rules-only quick check mode'}
           >
             <span
-              className="size-2 rounded-full"
+              className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: isLive ? 'var(--ok)' : 'var(--vague)' }}
               aria-hidden="true"
             />
-            {isLive ? 'Live AI' : 'Quick Check'}
+            <span className="hidden sm:inline">{isLive ? 'Live AI' : 'Quick Check'}</span>
+            <span className="sr-only sm:hidden">{isLive ? 'Live AI mode' : 'Quick Check mode'}</span>
           </span>
 
           {!user && (
@@ -103,11 +103,11 @@ export function Header({
           <button
             type="button"
             onClick={onOpenHistory}
-            aria-label="Open history drawer"
-            className="btn-tactile inline-flex min-h-11 items-center gap-1 rounded-lg border px-2 text-sm font-medium sm:gap-1.5 sm:px-3"
+            aria-label={`Open history drawer (${historyCount} saved)`}
+            className="btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
-            <History className="size-4" aria-hidden="true" />
+            <History className="size-4 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">History</span>
             {historyCount > 0 && (
               <span className="font-mono-code tabular-nums rounded-full px-1.5 py-0.5 text-xs" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
@@ -122,13 +122,13 @@ export function Header({
               onClick={onSignOut}
               title={`Signed in as ${user.email || user.displayName} — click to sign out`}
               aria-label="Sign out"
-              className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              className="btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
             >
               {user.photoURL ? (
                 <img src={user.photoURL} alt="" className="size-5 rounded-full" referrerPolicy="no-referrer" />
               ) : (
-                <LogOut className="size-4" aria-hidden="true" />
+                <LogOut className="size-4 shrink-0" aria-hidden="true" />
               )}
               <span className="hidden max-w-24 truncate md:inline">{user.displayName}</span>
             </button>
@@ -138,16 +138,27 @@ export function Header({
               onClick={onSignIn}
               title={firebaseReady ? 'Optional Google sign-in via Firebase' : 'Guest mode active — configure VITE_FIREBASE_* to enable optional Google sign-in'}
               aria-label="Sign in with Google (optional)"
-              className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
+              className="btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
             >
-              <LogIn className="size-4" aria-hidden="true" />
+              <LogIn className="size-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </button>
           )}
 
-          {/* Segmented Light/Dark brass pill toggle */}
-          <div className="theme-pill" role="group" aria-label="Color theme">
+          {/* Mobile single accessible toggle button (< 640px) — never hides pressed state */}
+          <button
+            type="button"
+            onClick={() => onSetTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={theme === 'dark' ? 'Switch to light editorial theme' : 'Switch to dark walnut theme'}
+            className="btn-tactile inline-flex size-11 shrink-0 items-center justify-center rounded-full border sm:hidden"
+            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--accent)' }}
+          >
+            {theme === 'dark' ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+          </button>
+
+          {/* Desktop/Tablet segmented Light/Dark brass pill toggle (>= 640px) */}
+          <div className="theme-pill hidden sm:inline-flex" role="group" aria-label="Color theme">
             <button
               type="button"
               aria-label="Light editorial theme"
@@ -168,14 +179,10 @@ export function Header({
         </div>
       </div>
 
-      {/* Signature flat walnut-and-brass architectural ribbon */}
-      <div className="walnut-ribbon relative overflow-hidden">
-        <div
-          ref={progressBarRef}
-          aria-hidden="true"
-          className="scroll-progress-bar absolute inset-x-0 bottom-0 h-[2px]"
-          style={{ backgroundColor: '#f3e2bd' }}
-        />
+      {/* Signature flat walnut-and-brass architectural ribbon + dedicated uncrushed 2px scroll-progress bar */}
+      <div className="walnut-ribbon" aria-hidden="true" />
+      <div className="scroll-progress-track" aria-hidden="true">
+        <div ref={progressBarRef} className="scroll-progress-bar" />
       </div>
     </header>
   );

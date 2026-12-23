@@ -271,11 +271,11 @@ export function Stage2Clarify({
                 type="button"
                 disabled={selectedQuestions.length === 0}
                 onClick={() => copyText(`q-${id}`, formatQuestions(selectedQuestions, id, result?.analysis?.projectTitle))}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
+                className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-45"
                 style={{
                   borderColor: 'var(--line)',
-                  backgroundColor: id === 'whatsapp' ? 'var(--btn-bg)' : 'var(--bg)',
-                  color: id === 'whatsapp' ? 'var(--btn-fg)' : 'var(--ink)',
+                  backgroundColor: 'var(--bg)',
+                  color: 'var(--ink)',
                 }}
               >
                 {copiedId === `q-${id}` ? <Check className="size-3.5" /> : <Icon className="size-3.5" aria-hidden="true" />}

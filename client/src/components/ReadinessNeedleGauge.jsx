@@ -4,7 +4,13 @@
  */
 const ARC_LENGTH = 169.65;
 
-export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmedCount = 0, totalCount = 0 }) {
+export function ReadinessNeedleGauge({
+  score = 0,
+  label = 'Not ready',
+  confirmedCount = 0,
+  totalCount = 0,
+  showLabel = false,
+}) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const needleAngle = -90 + (clamped / 100) * 180;
   const arcOffset = ARC_LENGTH * (1 - clamped / 100);
@@ -17,14 +23,15 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         ? 'var(--vague)'
         : 'var(--conf)';
 
+  const cx = 74;
+  const cy = 68;
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const deg = -180 + i * 18;
     const rad = (deg * Math.PI) / 180;
     const major = i % 5 === 0;
-    const rOuter = 54;
-    const rInner = major ? 44 : 48;
-    const cx = 70;
-    const cy = 66;
+    // Arc inner edge is at r = 50 (54 - 8/2); keep all ticks strictly inside
+    const rOuter = 46;
+    const rInner = major ? 39 : 42;
     return {
       x1: cx + Math.cos(rad) * rInner,
       y1: cy + Math.sin(rad) * rInner,
@@ -36,17 +43,17 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
 
   return (
     <div
-      className="flex flex-col items-center rounded-xl border px-4 py-3"
+      className="flex shrink-0 flex-col items-center rounded-xl border px-4 py-3"
       style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)' }}
     >
       <svg
-        viewBox="0 0 140 82"
-        className="h-20 w-36 overflow-visible"
+        viewBox="0 0 148 88"
+        className="h-[88px] w-[148px]"
         role="img"
         aria-label={`Readiness score ${clamped} out of 100, ${label}`}
       >
         <path
-          d="M 16 66 A 54 54 0 0 1 124 66"
+          d="M 20 68 A 54 54 0 0 1 128 68"
           fill="none"
           stroke="var(--band)"
           strokeWidth="8"
@@ -54,14 +61,14 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         />
 
         <path
-          d="M 16 66 A 54 54 0 0 1 124 66"
+          d="M 20 68 A 54 54 0 0 1 128 68"
           fill="none"
           stroke={scoreColor}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={ARC_LENGTH}
           strokeDashoffset={arcOffset}
-          style={{ transition: 'stroke-dashoffset 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+          className="gauge-arc"
         />
 
         {ticks.map((tk, idx) => (
@@ -78,32 +85,35 @@ export function ReadinessNeedleGauge({ score = 0, label = 'Not ready', confirmed
         ))}
 
         <g
+          className="gauge-needle"
           style={{
-            transformOrigin: '70px 66px',
+            transformBox: 'view-box',
+            transformOrigin: '74px 68px',
             transform: `rotate(${needleAngle}deg)`,
-            transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
-          <line x1="70" y1="66" x2="70" y2="20" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
-          <polygon points="70,15 67.5,23 72.5,23" fill="var(--accent)" />
+          <line x1="74" y1="68" x2="74" y2="27" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+          <polygon points="74,24 71.5,31 76.5,31" fill="var(--accent)" />
         </g>
 
-        <circle cx="70" cy="66" r="5" fill="var(--ink)" />
-        <circle cx="70" cy="66" r="2.2" fill="var(--accent-hi)" />
+        <circle cx="74" cy="68" r="5" fill="var(--ink)" />
+        <circle cx="74" cy="68" r="2.2" fill="var(--accent-hi)" />
 
-        <text x="12" y="79" fontSize="8" fill="var(--faint)" className="font-mono-code">0</text>
-        <text x="115" y="79" fontSize="8" fill="var(--faint)" className="font-mono-code">100</text>
+        <text x="20" y="83" textAnchor="middle" fontSize="10" fill="var(--faint)" className="font-mono-code">0</text>
+        <text x="128" y="83" textAnchor="middle" fontSize="10" fill="var(--faint)" className="font-mono-code">100</text>
       </svg>
 
       <div aria-live="polite" className="flex flex-col items-center">
-        <div className="mt-1 flex items-baseline gap-1.5">
-          <span className="font-display tabular-nums text-2xl font-normal" style={{ color: scoreColor }}>
+        <div className="mt-0.5 flex items-baseline gap-0.5">
+          <span className="font-display tabular-nums text-2xl font-normal leading-none" style={{ color: scoreColor }}>
             {clamped}
           </span>
-          <span className="font-mono-code text-xs" style={{ color: 'var(--faint)' }}>/100</span>
+          <span className="font-mono-code text-xs leading-none" style={{ color: 'var(--faint)' }}>/100</span>
         </div>
-        <span className="text-xs font-semibold" style={{ color: scoreColor }}>{label}</span>
-        <span className="font-mono-code tabular-nums mt-0.5 text-[11px]" style={{ color: 'var(--faint)' }}>
+        {showLabel && (
+          <span className="mt-1 text-xs font-semibold" style={{ color: scoreColor }}>{label}</span>
+        )}
+        <span className="font-mono-code tabular-nums mt-1 text-[11px]" style={{ color: 'var(--faint)' }}>
           {confirmedCount} of {totalCount} confirmed
         </span>
       </div>

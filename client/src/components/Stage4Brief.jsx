@@ -178,14 +178,14 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
     <div className="space-y-6">
       {/* Action Bar */}
       <div
-        className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3.5"
+        className="no-print flex flex-col gap-2 rounded-2xl border p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={() => copyText('brief', briefToMarkdown(brief, result?.readiness, false))}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
+            className="btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           >
             {copiedKey === 'brief' ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
@@ -195,7 +195,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           <button
             type="button"
             onClick={() => copyText('report', briefToMarkdown(brief, result?.readiness, true, result))}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
+            className="btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           >
             {copiedKey === 'report' ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <FileText className="size-3.5" />}
@@ -205,18 +205,28 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
+            className="btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           >
             <Printer className="size-3.5" aria-hidden="true" />
             Export PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShareLink}
+            className="btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold sm:hidden"
+            style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
+          >
+            {copiedKey === 'share' ? <Check className="size-3.5" /> : <Share2 className="size-3.5" aria-hidden="true" />}
+            {copiedKey === 'share' ? 'Link copied!' : 'Share link'}
           </button>
         </div>
 
         <button
           type="button"
           onClick={handleShareLink}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold"
+          className="btn-tactile hidden min-h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold sm:inline-flex"
           style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
         >
           {copiedKey === 'share' ? <Check className="size-3.5" /> : <Share2 className="size-3.5" aria-hidden="true" />}
@@ -325,13 +335,13 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
         </div>
 
         <label htmlFor="brief-title-input" className="sr-only">Project title</label>
-        <input
+        <textarea
           id="brief-title-input"
-          type="text"
+          rows={2}
           value={brief.title || ''}
           onChange={(e) => onUpdateBrief({ ...brief, title: e.target.value })}
-          className="font-display mt-2 w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-2xl font-normal focus:border-[var(--line)] focus:bg-[var(--bg)] sm:text-3xl"
-          style={{ color: 'var(--ink)' }}
+          className="font-display mt-2 w-full resize-y rounded-lg border px-2.5 py-1.5 text-2xl font-normal leading-snug sm:text-3xl"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}
         />
 
         <label htmlFor="brief-overview-input" className="sr-only">Project overview</label>
@@ -408,12 +418,12 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
               )}
 
               {sec.pending?.length > 0 && (
-                <ul className="mt-2.5 space-y-1.5 text-sm">
+                <ul className="mt-2.5 space-y-2 text-sm">
                   {sec.pending.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-2" style={{ color: 'var(--muted)' }}>
-                      <span>{p.label}:</span>
+                    <li key={p.id} className="flex items-center justify-between gap-3" style={{ color: 'var(--muted)' }}>
+                      <span className="min-w-0 flex-1">{p.label}</span>
                       <span
-                        className="font-mono-code rounded px-1.5 py-0.5 text-xs font-semibold"
+                        className="font-mono-code shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold"
                         style={{ backgroundColor: 'var(--miss-bg)', color: 'var(--miss)' }}
                       >
                         {p.value || 'TO BE CONFIRMED'}

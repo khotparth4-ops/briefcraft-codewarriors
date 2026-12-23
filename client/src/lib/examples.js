@@ -3,7 +3,7 @@ export const SAMPLE_REQUESTS = [
     id: 'ex-web',
     label: 'Vague bakery website (Hinglish + traps)',
     domain: 'web_dev',
-    text: 'Hi! We run an artisan bakery in Pune (reach me at ananya@crustcraft.in or +91 98230 11445). Please build a modern website quickly (jaldi, achha sa) with 4 pages and a cake inquiry form. Also we need 7 pages total before Diwali. Payment after launch and unlimited revisions please.',
+    text: 'Hi! We run Crumb & Co bakery in Pune (reach me at ananya@crumbco.in or +91 98220 44556). Please build a modern 4-page site quickly (jaldi, achha sa) with a WhatsApp order form before Diwali. Actually we need 8 pages total. Budget around Rs 60,000. Unlimited revisions and payment after launch please.',
   },
   {
     id: 'ex-creator',
@@ -18,3 +18,5 @@ export const SAMPLE_REQUESTS = [
     text: 'We are a fintech team in Bengaluru needing a logo and 12-slide investor pitch deck in Figma within 2 weeks. Budget is ₹75,000. We want something premium and minimal, etc. Still finalizing our copy.',
   },
 ];
+
+export const CANONICAL_BAKERY_SAMPLE = SAMPLE_REQUESTS[0].text;
