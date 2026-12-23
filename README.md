@@ -1,7 +1,7 @@
 # BriefCraft — Zero-Assumption Project Brief Review
 
 > **Understand everything before you build anything.**
-> Built from scratch for the **Code Warriors** hackathon.
+> Team Kaizen's entry for the **Code Warriors** hackathon. It builds on [BriefReady](https://github.com/saketchaudhari17-coder/briefready), our CodeCrafters project for the same problem statement. Large parts were written with AI assistance (Claude, Anthropic).
 
 BriefCraft turns messy client messages (WhatsApp, email, call notes, PDFs, screenshots, or voice dictation — in English, Hindi, or Hinglish) into a **verified, quote-backed project brief**. Every confirmed item is checked by code against exact character offsets in the client's message; anything vague, missing, or contradictory stays explicitly marked **`TO BE CONFIRMED`**.
 
