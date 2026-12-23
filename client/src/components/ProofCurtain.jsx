@@ -257,27 +257,57 @@ export function ProofCurtain({ onTryExample }) {
         Raw client WhatsApp message before review: Hi! We run Crumb &amp; Co bakery in Pune (ananya@crumbco.in, +91 98220 44556). Please build a modern 4-page site quickly (jaldi, achha sa) with a WhatsApp order form before Diwali. Actually we need 8 pages total. Budget around Rs 60,000. Unlimited revisions and payment after launch please.
       </p>
 
-      {/* DESKTOP (>= 640px): Dedicated top drag rail + same-cell CSS Grid overlay (ZERO clipping or text overlap) */}
+      {/* DESKTOP (>= 640px): Knob + hairline move together 0%–100% edge-to-edge; only inner stage clips */}
       <div
         ref={stageRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
-        className="paper-card relative mt-5 hidden select-none overflow-hidden rounded-2xl sm:block"
+        className="paper-card relative mt-5 hidden select-none rounded-2xl sm:block"
         style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'ew-resize' }}
       >
-        {/* Dedicated text-free top drag rail above both Before/After headers — knob NEVER overlaps any text or clips */}
+        <div className="overflow-hidden rounded-2xl">
+          {/* Dedicated text-free top drag rail above both Before/After headers */}
+          <div
+            className="relative flex h-12 items-center border-b"
+            style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)' }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+              style={{ backgroundColor: 'var(--line)' }}
+            />
+          </div>
+
+          {/* Same-cell grid comparison stage below the drag rail */}
+          <div className="relative grid">
+            <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
+              <AfterContent />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
+              style={{
+                backgroundColor: 'var(--band)',
+                clipPath: `inset(0 ${100 - split}% 0 0)`,
+              }}
+            >
+              <BeforeContent />
+            </div>
+          </div>
+        </div>
+
+        {/* Single unified translate3d overlay: circular knob and vertical brass hairline travel edge-to-edge 0%–100% */}
         <div
-          className="relative flex h-12 items-center border-b"
-          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)' }}
+          className="pointer-events-none absolute inset-0 z-20"
+          style={{ transform: `translate3d(${split}%, 0, 0)` }}
         >
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-1/2 h-px -translate-y-1/2"
-            style={{ backgroundColor: 'var(--line)' }}
+            className="absolute bottom-0 left-0 top-6 w-0.5 -translate-x-1/2"
+            style={{ backgroundColor: 'var(--accent-hi)' }}
           />
-          {/* Draggable 40px brass knob clamped cleanly inside [26px, calc(100% - 26px)] so it never clips */}
           <div
             role="slider"
             tabIndex={0}
@@ -290,9 +320,8 @@ export function ProofCurtain({ onTryExample }) {
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             onKeyDown={handleKeyDown}
-            className="pointer-events-auto absolute top-1/2 z-20 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-md"
+            className="pointer-events-auto absolute left-0 top-6 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-md"
             style={{
-              left: `clamp(26px, ${split}%, calc(100% - 26px))`,
               backgroundColor: 'var(--walnut)',
               borderColor: 'var(--accent-hi)',
               color: '#f3e2bd',
@@ -301,32 +330,6 @@ export function ProofCurtain({ onTryExample }) {
             }}
           >
             <GripVertical className="size-4" aria-hidden="true" />
-          </div>
-        </div>
-
-        {/* Same-cell grid comparison stage below the drag rail */}
-        <div className="relative grid">
-          <div className="col-start-1 row-start-1 p-6 sm:p-7" style={{ backgroundColor: 'var(--paper)' }}>
-            <AfterContent />
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none col-start-1 row-start-1 p-6 sm:p-7"
-            style={{
-              backgroundColor: 'var(--band)',
-              clipPath: `inset(0 ${100 - split}% 0 0)`,
-            }}
-          >
-            <BeforeContent />
-          </div>
-
-          {/* Pure GPU percentage translate3d vertical brass hairline */}
-          <div
-            className="pointer-events-none absolute inset-0 z-10"
-            style={{ transform: `translate3d(${split}%, 0, 0)` }}
-          >
-            <div className="h-full w-0.5 -translate-x-1/2" style={{ backgroundColor: 'var(--accent-hi)' }} />
           </div>
         </div>
       </div>
