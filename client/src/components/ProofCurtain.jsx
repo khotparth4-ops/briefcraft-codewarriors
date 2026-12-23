@@ -179,6 +179,9 @@ export function ProofCurtain({ onTryExample }) {
 
         {/* Desktop presets */}
         <div className="hidden items-center gap-2 text-xs sm:flex">
+          <span className="font-mono-code tabular-nums mr-1 text-[11px]" style={{ color: 'var(--faint)' }}>
+            {split}% raw · {100 - split}% verified
+          </span>
           <button
             type="button"
             onClick={() => setSplit(100)}
@@ -264,14 +267,17 @@ export function ProofCurtain({ onTryExample }) {
         className="paper-card relative mt-5 hidden select-none overflow-hidden rounded-2xl sm:block"
         style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'ew-resize' }}
       >
-        {/* Dedicated top drag rail above both Before/After headers — knob NEVER overlaps body or header text */}
+        {/* Dedicated text-free top drag rail above both Before/After headers — knob NEVER overlaps any text or clips */}
         <div
-          className="relative flex h-12 items-center justify-between border-b px-6 text-[11px] font-medium"
-          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--faint)' }}
+          className="relative flex h-12 items-center border-b"
+          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)' }}
         >
-          <span className="font-mono-code">← Drag to compare →</span>
-          <span className="font-mono-code tabular-nums">{split}% raw · {100 - split}% verified</span>
-          {/* Draggable 44px brass knob clamped cleanly inside [26px, calc(100% - 26px)] so it never clips */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-1/2 h-px -translate-y-1/2"
+            style={{ backgroundColor: 'var(--line)' }}
+          />
+          {/* Draggable 40px brass knob clamped cleanly inside [26px, calc(100% - 26px)] so it never clips */}
           <div
             role="slider"
             tabIndex={0}
