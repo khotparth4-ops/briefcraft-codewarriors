@@ -12,31 +12,32 @@ import { verifyEvidence, locateQuote } from '../validate/quotes.js';
 import { checkInvariants } from '../validate/invariants.js';
 import { buildQuickCheckAnalysis, findNumericContradictions } from './rulesFallback.js';
 import { AppError } from '../errors.js';
+import { aiEnum, aiList, aiString, aiStrings, parseJsonStrict } from './json.js';
 
 const AiExtractionSchema = z.object({
-  projectTitle: z.string().min(1).max(160).default('Project Brief'),
-  summary: z.string().max(600).default(''),
-  requirements: z.array(z.object({
-    category: z.enum([
+  projectTitle: aiString(160, 'Project Brief'),
+  summary: aiString(600),
+  requirements: aiList(z.object({
+    category: aiEnum([
       'objective', 'deliverable', 'page', 'feature', 'design', 'content',
       'technical', 'timeline', 'budget', 'client_responsibility',
       'developer_responsibility', 'acceptance', 'constraint', 'other',
-    ]).default('other'),
-    status: z.enum(['confirmed', 'unclear', 'missing', 'needs_review']).default('unclear'),
-    title: z.string().min(1).max(160),
-    detail: z.string().max(500).default(''),
-    quotes: z.array(z.string()).default([]),
-    clarificationNeeded: z.string().max(400).default(''),
-    impact: z.enum(['high', 'medium', 'low']).default('medium'),
-    whyItMatters: z.string().max(300).default(''),
-  })).default([]),
-  contradictions: z.array(z.object({
-    summary: z.string().min(1).max(300),
+    ], 'other'),
+    status: aiEnum(['confirmed', 'unclear', 'missing', 'needs_review'], 'unclear'),
+    title: z.string().min(1).transform((s) => s.slice(0, 160)),
+    detail: aiString(500),
+    quotes: aiStrings(),
+    clarificationNeeded: aiString(400),
+    impact: aiEnum(['high', 'medium', 'low'], 'medium'),
+    whyItMatters: aiString(300),
+  })),
+  contradictions: aiList(z.object({
+    summary: z.string().min(1).transform((s) => s.slice(0, 300)),
     quoteA: z.string().min(1),
     quoteB: z.string().min(1),
-    question: z.string().max(300).default(''),
-  })).default([]),
-  assumptions: z.array(z.string()).default([]),
+    question: aiString(300),
+  })),
+  assumptions: aiStrings(400),
 });
 
 function buildExtractionPrompt(wrappedRequest, tag, lensInfo) {
@@ -61,13 +62,13 @@ Rules:
 }
 
 const CommunicateSchema = z.object({
-  overview: z.string().max(600).default(''),
-  questions: z.array(z.object({
-    text: z.string().min(5).max(320),
-    priority: z.enum(['high', 'medium', 'low']).default('medium'),
-    group: z.enum(['conflict', 'timeline_budget', 'scope_details']).default('scope_details'),
-    relatedIds: z.array(z.string()).default([]),
-  })).default([]),
+  overview: aiString(600),
+  questions: aiList(z.object({
+    text: z.string().min(5).transform((s) => s.slice(0, 320)),
+    priority: aiEnum(['high', 'medium', 'low'], 'medium'),
+    group: aiEnum(['conflict', 'timeline_budget', 'scope_details'], 'scope_details'),
+    relatedIds: aiStrings(40),
+  })),
 });
 
 function buildCommunicatePrompt({ projectTitle, lensInfo, confirmed, open, contradictions }) {
@@ -87,11 +88,6 @@ Rules:
 3. Return ONLY valid JSON: { "overview": string, "questions": [{ "text": string, "priority": "high|medium|low", "group": "conflict|timeline_budget|scope_details", "relatedIds": string[] }] }`,
     userPrompt: `Project: ${projectTitle} (${lensInfo.name})\n\nCONFIRMED:\n${confirmedLines}\n\nOPEN / CONFLICTS:\n${openLines}`,
   };
-}
-
-function parseJsonStrict(rawText) {
-  const cleaned = String(rawText || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  return JSON.parse(cleaned);
 }
 
 function buildQuestions({ requirements, contradictions }) {
@@ -136,13 +132,14 @@ function buildQuestions({ requirements, contradictions }) {
   return questions;
 }
 
-export async function analyzeRequest(rawText, { domain = 'auto', provider = null, today = new Date().toISOString().slice(0, 10) } = {}) {
+export async function analyzeRequest(rawText, { domain = 'auto', provider = null, today = new Date().toISOString().slice(0, 10), deadlineMs = 50000 } = {}) {
   const originalText = String(rawText || '').trim();
   if (originalText.length < 20) {
     throw new AppError(400, 'REQUEST_TOO_SHORT', 'Please enter at least 20 characters so BriefCraft has enough detail to review.');
   }
 
   const startedAt = Date.now();
+  const timeLeft = () => Math.max(0, deadlineMs - (Date.now() - startedAt));
   const lensInfo = detectLens(originalText, domain);
   const pii = findPii(originalText);
   const maskedRequest = maskText(originalText, pii);
@@ -168,11 +165,14 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
 
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
+        if (attempt === 1 && timeLeft() < 8000) throw new Error('No time left for a second try.');
         const res = await provider.generateJson({
+          budgetMs: timeLeft(),
           systemPrompt,
           userPrompt: attempt === 0 ? userPrompt : `${userPrompt}\n\nPrevious output was invalid JSON. Return ONLY a valid JSON object matching the exact schema.`,
         });
         const parsed = AiExtractionSchema.parse(parseJsonStrict(res.text));
+        if (parsed.requirements.length === 0) throw new Error('The AI returned no usable points.');
         extracted = unmaskDeep(parsed, pii);
         usedModel = res.model || usedModel;
         break;
@@ -341,7 +341,7 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
   let aiCalls = mode === 'live' ? 1 : 0;
 
   // Step 5 (Communicate pass): refine confirmed-only overview & client questions from code-verified facts
-  if (mode === 'live' && provider) {
+  if (mode === 'live' && provider && timeLeft() > 6000) {
     try {
       const confirmed = requirements.filter((r) => r.status === 'confirmed');
       const open = requirements.filter((r) => r.status !== 'confirmed');
@@ -352,22 +352,23 @@ export async function analyzeRequest(rawText, { domain = 'auto', provider = null
         open,
         contradictions,
       });
-      const commRes = await provider.generateJson({ systemPrompt, userPrompt });
-      const comm = CommunicateSchema.parse(parseJsonStrict(commRes.text));
+      const commRes = await provider.generateJson({ systemPrompt, userPrompt: maskText(userPrompt, pii), budgetMs: timeLeft() });
+      const comm = unmaskDeep(CommunicateSchema.parse(parseJsonStrict(commRes.text)), pii);
       aiCalls += 1;
       if (confirmed.length > 0 && comm.overview.trim()) {
         summary = comm.overview.trim();
       }
       if (comm.questions.length > 0) {
-        const validIds = new Set([...requirements.map((r) => r.id), ...contradictions.map((c) => c.id)]);
+        // A question that points at nothing open is dropped: asking about a settled point would break the review's own rules.
+        const openIds = new Set([...open.map((r) => r.id), ...contradictions.map((c) => c.id)]);
         const mapped = comm.questions.map((q, idx) => ({
           id: `Q${idx + 1}`,
           text: q.text.trim(),
           priority: q.priority,
           group: q.group,
-          relatedIds: q.relatedIds.filter((id) => validIds.has(id)),
+          relatedIds: q.relatedIds.filter((id) => openIds.has(id)),
           selected: true,
-        }));
+        })).filter((q) => q.relatedIds.length > 0).map((q, idx) => ({ ...q, id: `Q${idx + 1}` }));
         // Ensure any open conflict/requirement not covered by AI still has its deterministic question
         const covered = new Set(mapped.flatMap((q) => q.relatedIds));
         for (const fallbackQ of questions) {

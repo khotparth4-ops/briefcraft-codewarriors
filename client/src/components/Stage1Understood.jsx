@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { copyText as copyToClipboard } from '../lib/copyText.js';
 import { ReadinessNeedleGauge } from './ReadinessNeedleGauge.jsx';
 import { readinessText } from '../lib/readiness.js';
 
@@ -83,7 +84,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
             {result?.maskedCount > 0 && (
               <span>
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                {result.maskedCount} contact detail{result.maskedCount === 1 ? '' : 's'} hidden{quick ? '' : ' from the AI'}
+                {result.maskedCount} contact detail{result.maskedCount === 1 ? '' : 's'} {quick ? 'found, and never sent to an AI' : 'hidden from the AI'}
               </span>
             )}
             {result?.suspiciousInstructions?.length > 0 && (
@@ -109,7 +110,7 @@ export function Stage1Understood({ result, activeItemId, onSelectItem, onReanaly
                 ...contradictions.map((c) => `- [CONFLICT] "${c.quoteA}" vs. "${c.quoteB}"`),
               ].join('\n');
               try {
-                await navigator.clipboard.writeText(summaryText);
+                if (!await copyToClipboard(summaryText)) return;
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1600);
               } catch { /* ignore */ }

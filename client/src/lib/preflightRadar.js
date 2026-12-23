@@ -10,9 +10,14 @@ const RISK_RE = /\b(?:unlimited\s+(?:revisions?|changes?|edits?)|revise\s+until\
 
 const DATE_RE = /\b(?:diwali|deepavali|holi|eid(?:\s*-?\s*ul\s*-?\s*fitr)?|dussehra|dashera|ganesh\s+chaturthi|rakhi|raksha\s+bandhan|independence\s+day|republic\s+day|christmas|new\s+year|month\s+end|end\s+of\s+(?:this\s+|the\s+)?month|within\s+\d+\s+(?:days?|weeks?))\b|दिवाली|होली|ईद/giu;
 
-const PII_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\+91[\s-]?\d{5}[\s-]?\d{5}|\b[6-9]\d{9}\b|\b[A-Z]{5}\d{4}[A-Z]\b|\b[\w.-]+@(?:ok(?:axis|hdfcbank|icici|sbi)|ybl|ibl|paytm|upi)\b/gi;
+const PII_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\+91[\s-]?\d{5}[\s-]?\d{5}|\b[6-9]\d{4}[\s-]?\d{5}\b|\b[A-Z]{5}\d{4}[A-Z]\b|\b[\w.-]+@(?:ok(?:axis|hdfcbank|icici|sbi)|ybl|ibl|paytm|upi)\b/gi;
 
-const COUNT_UNITS = ['pages?', 'screens?', 'days?', 'weeks?', 'reels?', 'videos?', 'concepts?', 'slides?'];
+const COUNT_UNITS = ['pages?', 'screens?', 'days?', 'weeks?', 'months?', 'reels?', 'videos?', 'concepts?', 'slides?'];
+
+/** "First draft in 3 days, launch in 10 days" is a plan, not a contradiction. */
+const TIME_UNIT = /^(?:day|week|month)/;
+const MILESTONE = /\b(?:draft|first|review|feedback|revisions?|support|maintenance|warranty|trial|advance|notice|free|every|per|each|respon[sd]e?|reply|testing|after)\b/i;
+const isMilestone = (text, start, end) => MILESTONE.test(text.slice(Math.max(0, start - 28), end + 16));
 
 const MARK_RANK = { pii: 5, conflict: 4, risk: 3, date: 2, vague: 1 };
 
@@ -56,6 +61,7 @@ export function scanPreflight(text) {
   for (const unit of COUNT_UNITS) {
     const re = new RegExp(`\\b(\\d+)[\\s-]+(${unit})\\b`, 'gi');
     const hits = [...input.matchAll(re)].map((m) => ({ num: Number(m[1]), text: m[0], index: m.index }));
+    if (TIME_UNIT.test(unit) && hits.some((h) => isMilestone(input, h.index, h.index + h.text.length))) continue;
     if (hits.length >= 2) {
       const diff = hits.find((h) => h.num !== hits[0].num);
       if (diff) {

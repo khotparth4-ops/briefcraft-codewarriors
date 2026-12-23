@@ -1,16 +1,20 @@
 import { GoogleGenAI } from '@google/genai';
 import { AppError } from '../errors.js';
 
-export function createGeminiProvider({ apiKey, model = 'gemini-2.5-flash-lite', fallbackModels = ['gemini-2.5-flash'], timeoutMs = 45000 }) {
+export function createGeminiProvider({ apiKey, model = 'gemini-3.5-flash-lite', fallbackModels = ['gemini-3.8-flash', 'gemini-2.5-flash'], timeoutMs = 45000 }) {
   const ai = new GoogleGenAI({ apiKey });
   const models = [model, ...fallbackModels.filter((m) => m && m !== model)];
 
-  async function generateJson({ systemPrompt, userPrompt, responseSchema, inlineData = null }) {
+  async function generateJson({ systemPrompt, userPrompt, responseSchema, inlineData = null, budgetMs = timeoutMs }) {
     let lastError = null;
+    const deadline = Date.now() + Math.min(budgetMs, timeoutMs);
 
-    for (const candidate of models) {
+    // All models share one time budget, so the page always gets an answer before the host cuts the request off.
+    for (const [i, candidate] of models.entries()) {
+      const left = deadline - Date.now();
+      if (left < 1500) break;
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const timer = setTimeout(() => ctrl.abort(), i < models.length - 1 ? left * 0.6 : left);
       try {
         const parts = [{ text: userPrompt }];
         if (inlineData) {
@@ -24,7 +28,7 @@ export function createGeminiProvider({ apiKey, model = 'gemini-2.5-flash-lite', 
             responseMimeType: 'application/json',
             ...(responseSchema ? { responseSchema } : {}),
             temperature: 0.1,
-            maxOutputTokens: 4096,
+            maxOutputTokens: 16384,
             abortSignal: ctrl.signal,
           },
         });
@@ -38,7 +42,9 @@ export function createGeminiProvider({ apiKey, model = 'gemini-2.5-flash-lite', 
       }
     }
 
-    throw new AppError(502, 'AI_UNAVAILABLE', `AI provider could not complete the request: ${lastError?.message || 'unknown error'}`, {
+    // The provider's own words go to the server log only; they never include client text.
+    console.error('[ai]', models.join(', '), String(lastError?.message || 'timed out').replace(/AIza[\w-]+/g, '[key]').slice(0, 300));
+    throw new AppError(502, 'AI_UNAVAILABLE', 'The AI is not answering right now. Please try again in a minute.', {
       retryable: true,
     });
   }

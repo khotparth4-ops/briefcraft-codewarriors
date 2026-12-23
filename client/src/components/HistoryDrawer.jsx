@@ -1,20 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Trash2 } from 'lucide-react';
 
 export function HistoryDrawer({ open, onClose, history, onSelect, onDelete, onClearAll }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const panelRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
       setConfirmClear(false);
       return undefined;
     }
+    // Keyboard focus moves into the drawer, stays there, and returns to where it was.
+    const back = document.activeElement;
+    const page = document.documentElement;
+    const overflow = page.style.overflow;
+    page.style.overflow = 'hidden';
+    panelRef.current?.querySelector('button')?.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { closeRef.current(); return; }
+      if (e.key !== 'Tab') return;
+      const all = [...panelRef.current.querySelectorAll('button')];
+      const first = all[0];
+      const last = all[all.length - 1];
+      if (!panelRef.current.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      page.style.overflow = overflow;
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -24,7 +44,8 @@ export function HistoryDrawer({ open, onClose, history, onSelect, onDelete, onCl
       style={{ backgroundColor: 'rgb(15 12 8 / 0.5)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <aside
+      <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Previous requests"
@@ -132,7 +153,7 @@ export function HistoryDrawer({ open, onClose, history, onSelect, onDelete, onCl
             )}
           </div>
         )}
-      </aside>
+      </div>
     </div>
   );
 }

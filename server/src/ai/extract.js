@@ -1,6 +1,7 @@
 import zlib from 'node:zlib';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
+import { aiString, parseAiJson } from './json.js';
 
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB decoded cap
 const MAX_PPTX_ENTRY_BYTES = 2 * 1024 * 1024;
@@ -42,14 +43,13 @@ function matchesMagicBytes(buf, mime) {
 }
 
 function decodeXmlEntities(str) {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  // One pass, so "&amp;lt;" stays the text "&lt;"; an impossible code point is left as written.
+  return str.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-f]+));/gi, (whole, name, dec, hex) => {
+    if (name) return named[name.toLowerCase()];
+    const code = dec ? Number(dec) : parseInt(hex, 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
 }
 
 /**
@@ -107,7 +107,12 @@ export function extractPptxText(buf) {
     if (method === 0) {
       xmlBuf = slice;
     } else if (method === 8) {
-      xmlBuf = zlib.inflateRawSync(slice, { maxOutputLength: MAX_PPTX_ENTRY_BYTES });
+      try {
+        xmlBuf = zlib.inflateRawSync(slice, { maxOutputLength: MAX_PPTX_ENTRY_BYTES });
+      } catch (err) {
+        if (err?.code === 'ERR_BUFFER_TOO_LARGE') throw new AppError(413, 'PPTX_TOO_LARGE', 'Slide deck XML exceeds safe decompression limits.');
+        throw new AppError(400, 'INVALID_PPTX', 'This slide deck is damaged and could not be read.');
+      }
     } else {
       continue;
     }
@@ -136,13 +141,9 @@ export function extractPptxText(buf) {
 }
 
 const ExtractSchema = z.object({
-  extractedText: z.string().default(''),
-  visualNotes: z.string().default(''),
+  extractedText: aiString(20000),
+  visualNotes: aiString(2000),
 });
-
-function parseJsonStrict(raw) {
-  return JSON.parse(String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
-}
 
 export async function extractMedia({ mimeType, dataBase64, filename = 'upload', provider }) {
   const mime = String(mimeType || '').toLowerCase().trim();
@@ -189,7 +190,7 @@ Return ONLY valid JSON: { "extractedText": string, "visualNotes": string }`,
     inlineData: { mimeType: mime, data: cleanB64 },
   });
 
-  const parsed = ExtractSchema.parse(parseJsonStrict(res.text));
+  const parsed = parseAiJson(ExtractSchema, res.text);
   return {
     filename: String(filename).slice(0, 80),
     mimeType: mime,

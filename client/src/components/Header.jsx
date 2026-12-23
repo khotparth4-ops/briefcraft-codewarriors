@@ -95,15 +95,14 @@ export function Header({
           <button
             type="button"
             onClick={onOpenHistory}
-            aria-label={`Open history drawer (${historyCount} saved)`}
             className="btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
           >
             <History className="size-4 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">History</span>
+            <span className="max-sm:sr-only">History</span>
             {historyCount > 0 && (
               <span className="font-mono-code tabular-nums rounded-full px-1.5 py-0.5 text-xs" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                {historyCount}
+                {historyCount}<span className="sr-only"> saved</span>
               </span>
             )}
           </button>
@@ -124,11 +123,11 @@ export function Header({
               )}
               <span className="hidden max-w-24 truncate md:inline">{user.displayName}</span>
             </button>
-          ) : (
+          ) : firebaseReady && (
             <button
               type="button"
               onClick={onSignIn}
-              title={firebaseReady ? 'Optional Google sign-in via Firebase' : 'Guest mode active — configure VITE_FIREBASE_* to enable optional Google sign-in'}
+              title="Optional Google sign-in"
               aria-label="Sign in with Google (optional)"
               className="btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
               style={{ borderColor: 'var(--line)', backgroundColor: 'var(--paper)', color: 'var(--ink)' }}

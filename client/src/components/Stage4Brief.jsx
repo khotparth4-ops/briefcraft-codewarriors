@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Code2,
@@ -13,6 +13,7 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react';
+import { copyText as copyToClipboard } from '../lib/copyText.js';
 import { encodeBriefLink } from '../lib/briefLink.js';
 import { generateBuildPrompt } from '../lib/buildPrompt.js';
 import { readinessLabel, readinessText } from '../lib/readiness.js';
@@ -29,6 +30,7 @@ function briefToMarkdown(brief, readiness, includeFull = false, result = null) {
     if (!sec.items?.length && !sec.pending?.length) continue;
     lines.push('', `## ${sec.title}`);
     for (const item of sec.items || []) {
+      if (!item.text?.trim()) continue;
       lines.push(`- ${item.text}${item.quote ? ` ("${item.quote}")` : ''}`);
     }
     for (const pend of sec.pending || []) {
@@ -66,6 +68,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
   const [speaking, setSpeaking] = useState(false);
   const [paused, setPaused] = useState(false);
   const [rate, setRate] = useState(1.0);
+  const utterRef = useRef(null);
 
   const buildPrompt = useMemo(
     () => generateBuildPrompt({ brief, analysis: result?.analysis, scopeChecks }),
@@ -80,6 +83,9 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
     [scopeChecks],
   );
 
+  // A link made before an edit would still show the old brief, so it is taken away.
+  useEffect(() => { setShareUrl(''); }, [brief]);
+
   useEffect(() => () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -88,7 +94,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
 
   async function copyText(key, value) {
     try {
-      await navigator.clipboard.writeText(value);
+      if (!await copyToClipboard(value)) return;
       setCopiedKey(key);
       setTimeout(() => setCopiedKey((c) => (c === key ? '' : c)), 1800);
     } catch {
@@ -107,6 +113,11 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
     }
   }
 
+  function changeRate(next) {
+    setRate(next);
+    if (speaking) startSpeaking(next);
+  }
+
   function handleSpeak() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const synth = window.speechSynthesis;
@@ -120,10 +131,17 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
       setPaused(true);
       return;
     }
+    startSpeaking(rate);
+  }
+
+  function startSpeaking(speed) {
+    const synth = window.speechSynthesis;
+    if (utterRef.current) { utterRef.current.onend = null; utterRef.current.onerror = null; }
     synth.cancel();
     const spoken = briefToMarkdown(brief, result?.readiness, false).replace(/[#*`]/g, '');
     const utter = new SpeechSynthesisUtterance(spoken);
-    utter.rate = rate;
+    utterRef.current = utter;
+    utter.rate = speed;
     utter.onend = () => { setSpeaking(false); setPaused(false); };
     utter.onerror = () => { setSpeaking(false); setPaused(false); };
     synth.speak(utter);
@@ -158,6 +176,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           ? sec
           : { ...sec, items: sec.items.filter((it) => it.id !== itemId) }
       )),
+      checklist: (brief.checklist || []).filter((it) => it.id !== itemId),
     });
   }
 
@@ -168,7 +187,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
       sections: (brief.sections || []).map((sec) => (
         sec.key !== secKey
           ? sec
-          : { ...sec, items: [...sec.items, { id: newId, text: 'New confirmed requirement', quote: '' }] }
+          : { ...sec, items: [...sec.items, { id: newId, text: '', quote: '' }] }
       )),
     });
   }
@@ -279,12 +298,13 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
             Listen to the brief
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg border p-0.5 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)' }}>
+            <div role="group" aria-label="Reading speed" className="flex items-center gap-1 rounded-lg border p-0.5 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)' }}>
               {[1.0, 1.2, 1.5].map((r) => (
                 <button
                   key={r}
                   type="button"
-                  onClick={() => setRate(r)}
+                  aria-pressed={rate === r}
+                  onClick={() => changeRate(r)}
                   className="min-h-8 rounded-md px-2 font-mono-code tabular-nums"
                   style={{
                     backgroundColor: rate === r ? 'var(--btn-bg)' : 'transparent',
@@ -325,16 +345,20 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
         style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--line)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-2xl leading-tight">The brief</h2>
-              <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
+          <h2 className="no-print font-display text-2xl leading-tight">The brief</h2>
+          <p className="no-print mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
             Edit any part of it.
           </p>
           {result?.readiness && (
-            <span className="font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
+            <span className="no-print font-mono-code tabular-nums text-xs" style={{ color: 'var(--faint)' }}>
               Readiness: {readinessText(result.readiness)}
             </span>
           )}
         </div>
+
+        <h1 className="print-only font-display mt-2 text-3xl">{brief.title}</h1>
+        {result?.readiness && <p className="print-only mt-1 text-xs">Readiness: {readinessText(result.readiness)}</p>}
+        <p className="print-only mt-3 text-sm leading-relaxed">{brief.overview}</p>
 
         <label htmlFor="brief-title-input" className="sr-only">Project title</label>
         <textarea
@@ -342,7 +366,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           rows={2}
           value={brief.title || ''}
           onChange={(e) => onUpdateBrief({ ...brief, title: e.target.value })}
-          className="font-display mt-2 w-full resize-y rounded-lg border px-2.5 py-1.5 text-2xl font-normal leading-snug sm:text-3xl"
+          className="no-print font-display mt-2 w-full resize-y rounded-lg border px-2.5 py-1.5 text-2xl font-normal leading-snug sm:text-3xl"
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}
         />
 
@@ -352,7 +376,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           rows={3}
           value={brief.overview || ''}
           onChange={(e) => onUpdateBrief({ ...brief, overview: e.target.value })}
-          className="mt-2 w-full resize-y rounded-lg border p-2.5 text-sm leading-relaxed"
+          className="no-print mt-2 w-full resize-y rounded-lg border p-2.5 text-sm leading-relaxed"
           style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--muted)' }}
         />
 
@@ -360,7 +384,7 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
           {(brief.sections || []).map((sec) => {
             const secMarkdown = [
               `## ${sec.title}`,
-              ...(sec.items || []).map((it) => `- ${it.text}`),
+              ...(sec.items || []).filter((it) => it.text?.trim()).map((it) => `- ${it.text}`),
               ...(sec.pending || []).map((p) => `- ${p.label}: ${p.value || 'TO BE CONFIRMED'}`),
             ].join('\n');
             const secCopyKey = `sec-${sec.key}`;
@@ -399,12 +423,15 @@ export function Stage4Brief({ result, brief, onUpdateBrief, scopeChecks }) {
                     <li key={item.id} className="flex items-start gap-2">
                       <input
                         type="text"
+                        placeholder="Type the agreed point"
+                        autoFocus={item.text === '' && item.id.startsWith('CUSTOM-')}
                         value={item.text}
                         onChange={(e) => updateSectionItem(sec.key, item.id, e.target.value)}
                         aria-label={`Edit ${sec.title} item`}
-                        className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm"
+                        className="no-print min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm"
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}
                       />
+                      <p className="print-only text-sm">{item.text}</p>
                       <button
                         type="button"
                         onClick={() => removeSectionItem(sec.key, item.id)}

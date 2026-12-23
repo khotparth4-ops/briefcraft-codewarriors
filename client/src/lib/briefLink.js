@@ -57,6 +57,28 @@ export async function encodeBriefLink(brief, readiness, origin = window.location
   return `${origin}/brief/#${prefix}.${toBase64Url(bytes)}`;
 }
 
+/** Anyone can edit a link, so every field is checked before it is shown. */
+function cleanSharedBrief(data) {
+  const str = (v, max = 2000) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max) : '');
+  const list = (v) => (Array.isArray(v) ? v.slice(0, 200) : []);
+  const score = Number(data.readiness?.score);
+  return {
+    v: 1,
+    title: str(data.title, 180) || 'Project Brief',
+    overview: str(data.overview),
+    readiness: data.readiness && Number.isFinite(score)
+      ? { score: Math.max(0, Math.min(100, Math.round(score))), label: str(data.readiness.label, 60) }
+      : null,
+    sections: list(data.sections).filter((s) => s && typeof s === 'object').map((s) => ({
+      title: str(s.title, 180),
+      items: list(s.items).map((i) => str(i)).filter(Boolean),
+      pending: list(s.pending).filter(Array.isArray).map(([label, value]) => [str(label, 300), str(value, 120) || 'TO BE CONFIRMED']),
+    })),
+    openDecisions: list(data.openDecisions).map((d) => str(d)).filter(Boolean),
+    assumptions: list(data.assumptions).map((a) => str(a)).filter(Boolean),
+  };
+}
+
 export async function decodeBriefHash(hash) {
   const raw = String(hash || '').replace(/^#/, '').trim();
   if (!raw) throw new Error('This brief link has no brief data in it. Ask the sender to share it again.');
@@ -65,6 +87,7 @@ export async function decodeBriefHash(hash) {
   const prefix = raw.slice(0, dot);
   const body = raw.slice(dot + 1);
   if (prefix !== 'b0' && prefix !== 'b1') throw new Error('This brief link format is not supported.');
+  if (body.length > 200000) throw new Error('This brief link is damaged or incomplete.');
 
   try {
     const rawBytes = fromBase64Url(body);
@@ -73,7 +96,7 @@ export async function decodeBriefHash(hash) {
     if (!data || data.v !== 1 || !Array.isArray(data.sections)) {
       throw new Error('Unsupported brief version.');
     }
-    return data;
+    return cleanSharedBrief(data);
   } catch {
     throw new Error('The brief link is damaged or incomplete. Ask the sender to copy the full link again.');
   }

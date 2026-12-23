@@ -56,8 +56,8 @@ export function findDateHints(text, { today = new Date().toISOString().slice(0, 
     let relation = 'around';
     let quote = m[0];
 
-    const hinglishBefore = new RegExp(`(${info.re.source})\\s*(?:ke|se)?\\s*(\\d+)\\s*(?:din|days?)\\s*(?:pehle|before)`, 'iu').exec(ctx);
-    const engBeforeDays = new RegExp(`(\\d+)\\s*(?:days?|din)\\s*(?:before|pehle)\\s*(?:of\\s+)?(${info.re.source})`, 'iu').exec(ctx);
+    const hinglishBefore = new RegExp(`(${info.re.source})\\s*(?:ke|se)?\\s*(\\d{1,3})\\s*(?:din|days?)\\s*(?:pehle|before)`, 'iu').exec(ctx);
+    const engBeforeDays = new RegExp(`(?<!\\d)(\\d{1,3})\\s*(?:days?|din)\\s*(?:before|pehle)\\s*(?:of\\s+)?(${info.re.source})`, 'iu').exec(ctx);
     const beforeMatch = new RegExp(`(?:before|by)\\s+(${info.re.source})|(${info.re.source})\\s+se\\s+pehle`, 'iu').exec(ctx);
     const afterMatch = new RegExp(`(?:after)\\s+(${info.re.source})|(${info.re.source})\\s+ke\\s+baad`, 'iu').exec(ctx);
 
@@ -112,7 +112,7 @@ export function findDateHints(text, { today = new Date().toISOString().slice(0, 
     });
   }
 
-  const withinMatch = /\b(?:within|in)\s+(\d+)\s+(days?|weeks?|din|hafte)\b/i.exec(input);
+  const withinMatch = /\b(?:within|in)\s+(\d{1,3})\s+(days?|weeks?|din|hafte)\b/i.exec(input);
   if (withinMatch) {
     const count = Number(withinMatch[1]);
     const isWeeks = /week|haft/i.test(withinMatch[2]);

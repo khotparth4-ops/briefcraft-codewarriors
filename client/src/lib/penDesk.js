@@ -17,6 +17,12 @@ const mix = (a, b, t) => a + (b - a) * t;
 export const glide = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
 let images;
+/** Resolves once the first view and its fonts are in, so the pictures further down never slow it. */
+export const afterFirstView = () => new Promise((done) => {
+  const go = () => (document.fonts?.ready || Promise.resolve()).then(() => setTimeout(done, 60));
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+});
+
 export function loadPens() {
   const load = (src) => { const i = new Image(); i.fetchPriority = 'low'; i.src = src; return i.decode().then(() => i, () => null); };
   images ||= Promise.all([GREEN, RED, SHADE].map((set) => Promise.all(set.map(load))))

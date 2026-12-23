@@ -92,6 +92,7 @@ html {
 
 body {
   margin: 0;
+  overflow-wrap: anywhere;
   min-height: 100dvh;
   overflow-x: clip;
   background-color: var(--bg);
@@ -323,7 +324,13 @@ html[data-view="workspace"] .walnut-ribbon {
   }
 }
 
+.print-only { display: none; }
+
 @media print {
+  .print-only { display: block; }
+  main > .relative { display: block; margin: 0; max-width: none; padding: 0; }
+  .print-surface li, .print-surface h2, .print-surface h3 { break-inside: avoid; }
+  .print-surface h2, .print-surface h3 { break-after: avoid; }
   .no-print,
   .walnut-ribbon,
   .scroll-progress-track,
@@ -1043,3 +1050,13 @@ html[data-theme="dark"] :is(.scene, .reviewing, .pd-stage) { box-shadow: inset 0
 html[data-theme="dark"] :is(.pd-paper, .pd-brief-paper) { filter: brightness(0.93); }
 header .theme-pill { background: rgb(251 244 224 / 0.08); }
 header .theme-pill button[aria-pressed="true"] { background-color: rgb(236 199 106 / 0.2); }
+
+@page { margin: 16mm; }
+
+/* Paper is white whatever the screen theme is. */
+@media print {
+  html:root, html[data-theme="dark"] {
+    --bg: #fff; --paper: #fff; --ink: #14201d; --muted: #333c38; --faint: #4a544f; --line: #c9c4b6; --accent: #1b5249;
+    --miss: #8a3410; --miss-bg: #fff; --vague: #7a4700; --rev: #5d2784; --rev-bg: #fff; background: #fff !important; color-scheme: light;
+  }
+}

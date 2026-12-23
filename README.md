@@ -111,6 +111,6 @@ npm run eval
 
 ## Security & Privacy Guarantees
 - **Zero server storage:** Client requests and briefs are processed in memory and discarded immediately. History lives only in the user's browser `localStorage`, and shared links live in the URL `#hash` (never sent to a server).
-- **Security headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and `Cache-Control: no-store` on `/api/*` and `/brief/*`.
+- **Security headers:** a strict `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and `Cache-Control: no-store` on `/api/*` and `/brief/*`.
 - **Input & rate limits:** Strict Zod request validation, 20,000-char text cap, 3 MB binary upload cap with MIME allowlist, and per-IP rate limiting.
 - **No production source maps:** Vite production builds disable sourcemaps (`sourcemap: false`).

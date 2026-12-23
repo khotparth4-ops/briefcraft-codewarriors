@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, CheckSquare, Copy, Lightbulb, Plus, Check, Sparkles } from 'lucide-react';
+import { copyText as copyToClipboard } from '../lib/copyText.js';
 import { api } from '../lib/api.js';
 
 export function Stage3Scope({
@@ -50,7 +51,7 @@ export function Stage3Scope({
           <div className="flex items-center gap-2">
             <CheckSquare className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--ok)' }} aria-hidden="true" />
             <div>
-              <h3 className="font-display text-2xl leading-tight font-normal">Deliverables checklist</h3>
+              <h2 className="font-display text-2xl leading-tight font-normal">Deliverables checklist</h2>
               <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
                 Only what the client has confirmed.
               </p>
@@ -69,7 +70,7 @@ export function Stage3Scope({
                 onClick={async () => {
                   const md = checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text}`).join('\n');
                   try {
-                    await navigator.clipboard.writeText(md);
+                    if (!await copyToClipboard(md)) return;
                     setCopiedChecklist(true);
                     setTimeout(() => setCopiedChecklist(false), 1600);
                   } catch { /* ignore */ }
@@ -144,7 +145,7 @@ export function Stage3Scope({
           <div className="flex items-center gap-2">
             <Lightbulb className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
             <div>
-              <h3 className="font-display text-2xl leading-tight font-normal">Optional feature ideas</h3>
+              <h2 className="font-display text-2xl leading-tight font-normal">Optional feature ideas</h2>
               <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
                 Kept apart from the agreed scope.
               </p>

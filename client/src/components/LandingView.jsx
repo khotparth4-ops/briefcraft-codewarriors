@@ -42,12 +42,24 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
       }
       if (chunk.trim()) setText((prev) => (prev ? `${prev.trimEnd()} ${chunk.trim()}` : chunk.trim()));
     };
-    recog.onerror = () => setListening(false);
+    recog.onerror = (ev) => {
+      setListening(false);
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') setUploadError('The microphone is blocked. Allow it in your browser’s site settings, then try again.');
+      else if (ev.error === 'audio-capture') setUploadError('No microphone was found.');
+      else if (ev.error === 'network') setUploadError('Dictation needs an internet connection.');
+    };
     recog.onend = () => setListening(false);
     recogRef.current = recog;
-    recog.start();
-    setListening(true);
+    try {
+      recog.start();
+      setListening(true);
+    } catch {
+      setUploadError('Dictation could not start. Please try again.');
+    }
   }
+
+  // Leaving the page or starting a review also stops the microphone.
+  useEffect(() => () => { recogRef.current?.abort?.(); }, []);
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
@@ -63,6 +75,10 @@ export function LandingView({ text, setText, domain, setDomain, onSubmit, error,
 
     if (file.type.startsWith('text/') || /\.(txt|md|csv|json)$/i.test(file.name)) {
       const content = await file.text();
+      if (!content.trim() || content.includes('\u0000')) {
+        setUploadError(`${file.name} has no readable text in it.`);
+        return;
+      }
       setText((prev) => (prev ? `${prev.trimEnd()}\n\n${content.trim()}` : content.trim()).slice(0, 20000));
       setUploadStatus(`Loaded text from ${file.name}.`);
       return;

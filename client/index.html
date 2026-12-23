@@ -5,16 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="BriefCraft — Zero-assumption project brief review. Separate confirmed facts from unclear wording, missing decisions, and conflicts before you build." />
     <title>BriefCraft — Understand Before You Build</title>
-    <script>
-      (function () {
-        var t = null;
-        try { t = localStorage.getItem('br-cw-theme'); } catch (e) {}
-        if (t !== 'light' && t !== 'dark') {
-          t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        document.documentElement.dataset.theme = t;
-      })();
-    </script>
+    <meta name="theme-color" content="#102b27" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BriefCraft — Understand Before You Build" />
+    <meta property="og:description" content="Paste a messy client message. See what is agreed, what is vague and what is missing, in the client's exact words." />
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

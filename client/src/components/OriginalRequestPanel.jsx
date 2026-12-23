@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Check, Search } from 'lucide-react';
+import { copyText as copyToClipboard } from '../lib/copyText.js';
 
 const MARK_PRIORITY = { suspicious: 4, conflict: 3, risk: 2.5, date: 1.5, unclear: 2, needs_review: 2, confirmed: 1 };
 
@@ -127,7 +128,7 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(text);
+      if (!await copyToClipboard(text)) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -147,12 +148,11 @@ export function OriginalRequestPanel({ result, activeItemId, onSelectHighlight }
         <button
           type="button"
           onClick={handleCopy}
-          aria-label="Copy original request"
           className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium"
           style={{ borderColor: 'var(--line)', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
         >
           {copied ? <Check className="size-3.5" style={{ color: 'var(--ok)' }} /> : <Copy className="size-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'Copied' : 'Copy'}<span className="sr-only"> original request</span>
         </button>
       </div>
 

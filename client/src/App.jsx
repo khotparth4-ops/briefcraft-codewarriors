@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { LandingView } from './components/LandingView.jsx';
 import { WorkspaceView } from './components/WorkspaceView.jsx';
+import { applyDecision } from './lib/scopeDecision.js';
 import { ReviewingModal } from './components/ReviewingModal.jsx';
 import { HistoryDrawer } from './components/HistoryDrawer.jsx';
 import { SharedBriefView } from './components/SharedBriefView.jsx';
@@ -31,6 +32,12 @@ export function App() {
   const [health, setHealth] = useState(null);
   const [user, setUser] = useState(null);
   const [authNotice, setAuthNotice] = useState('');
+
+  useEffect(() => {
+    const failed = () => setAuthNotice('Your browser blocked copying. Select the text and copy it by hand.');
+    window.addEventListener('briefcraft:copy-failed', failed);
+    return () => window.removeEventListener('briefcraft:copy-failed', failed);
+  }, []);
   const [history, setHistory] = useState(() => loadHistory());
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -75,6 +82,29 @@ export function App() {
       window.removeEventListener('hashchange', sync);
     };
   }, []);
+
+  // The address follows the open review, so Back returns to the letter and a refresh keeps your place.
+  const goTo = useCallback((url) => {
+    if (window.location.pathname + window.location.hash !== url) window.history.pushState({}, '', url);
+    setRoute({ pathname: window.location.pathname, hash: window.location.hash });
+  }, []);
+
+  useEffect(() => {
+    if (route.pathname.startsWith('/brief')) return;
+    const id = /^#review-([\w-]+)$/.exec(route.hash)?.[1];
+    if (!id) { setSession(null); return; }
+    setSession((open) => {
+      if (open?.id === id) return open;
+      const saved = loadHistory().find((s) => s.id === id);
+      if (saved) { setRequestText(saved.requestText || ''); setDomain(saved.domain || 'auto'); setStage(1); return saved; }
+      window.history.replaceState({}, '', '/');
+      return null;
+    });
+  }, [route]);
+
+  useEffect(() => {
+    document.title = session ? `${session.brief?.title || 'Your brief'} · BriefCraft` : 'BriefCraft — Understand Before You Build';
+  }, [session]);
 
   const persistSession = useCallback((nextSession) => {
     setSession(nextSession);
@@ -125,6 +155,7 @@ export function App() {
       suggestions: [],
       addedIdeaIds: [],
     });
+    goTo(`/#review-${result.id}`);
     setStage(1);
     closeReview();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -156,35 +187,7 @@ export function App() {
 
   function handleDecideChange(scopeCheckId, changeId, decision) {
     if (!session) return;
-    const nextChecks = (session.scopeChecks || []).map((sc) => (
-      sc.id !== scopeCheckId
-        ? sc
-        : { ...sc, decisions: { ...(sc.decisions || {}), [changeId]: decision } }
-    ));
-
-    // Sync accepted changes cleanly into the editable brief's deliverables section
-    const targetCheck = nextChecks.find((sc) => sc.id === scopeCheckId);
-    const targetChange = targetCheck?.response?.changes?.find((c) => c.id === changeId);
-    let nextBrief = session.brief;
-
-    if (targetChange && nextBrief) {
-      const itemId = `REPLY-${scopeCheckId}-${changeId}`;
-      const sections = (nextBrief.sections || []).map((sec, idx) => {
-        if (idx !== 0) return sec;
-        const filtered = (sec.items || []).filter((it) => it.id !== itemId);
-        if (decision === 'accepted' && targetChange.type !== 'removed') {
-          filtered.push({
-            id: itemId,
-            text: `[Accepted reply] ${targetChange.title}: ${targetChange.detail}`,
-            quote: targetChange.evidence?.[0]?.quote || '',
-          });
-        }
-        return { ...sec, items: filtered };
-      });
-      nextBrief = { ...nextBrief, sections };
-    }
-
-    persistSession({ ...session, scopeChecks: nextChecks, brief: nextBrief });
+    persistSession(applyDecision(session, scopeCheckId, changeId, decision));
   }
 
   function handleToggleChecklist(itemId) {
@@ -200,7 +203,9 @@ export function App() {
 
   function handleSetSuggestions(suggestions) {
     if (!session) return;
-    persistSession({ ...session, suggestions });
+    // The server numbers ideas from 1 each time, so a fresh batch needs ids of its own.
+    const batch = Date.now().toString(36);
+    persistSession({ ...session, suggestions: suggestions.map((s) => ({ ...s, id: `${s.id}-${batch}` })) });
   }
 
   function handleAddSuggestionToScope(idea) {
@@ -238,12 +243,9 @@ export function App() {
   }
 
   function handleGoHome() {
-    if (route.pathname.startsWith('/brief')) {
-      window.history.pushState({}, '', '/');
-      setRoute({ pathname: '/', hash: '' });
-    }
-    setSession(null);
+    goTo('/');
     setError('');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   async function handleSignIn() {
@@ -304,6 +306,7 @@ export function App() {
       ) : session ? (
         <WorkspaceView
           key={session.id}
+          error={error}
           result={session.result}
           brief={session.brief}
           questions={session.questions}
@@ -315,7 +318,8 @@ export function App() {
           onEditRequest={() => {
             setRequestText(session.requestText);
             setDomain(session.domain || 'auto');
-            setSession(null);
+            goTo('/');
+            window.scrollTo({ top: 0, behavior: 'auto' });
           }}
           onReanalyse={() => runAnalysis(session.requestText, session.domain)}
           isSubmitting={isSubmitting}
@@ -349,23 +353,20 @@ export function App() {
         onClose={() => setHistoryOpen(false)}
         history={history}
         onSelect={(item) => {
-          if (route.pathname.startsWith('/brief')) {
-            window.history.pushState({}, '', '/');
-            setRoute({ pathname: '/', hash: '' });
-          }
           setRequestText(item.requestText || '');
           setDomain(item.domain || 'auto');
           setSession(item);
+          goTo(`/#review-${item.id}`);
           setStage(1);
           window.scrollTo({ top: 0, behavior: 'auto' });
         }}
         onDelete={(id) => {
           setHistory(deleteSession(id));
-          if (session?.id === id) setSession(null);
+          if (session?.id === id) goTo('/');
         }}
         onClearAll={() => {
           setHistory(clearHistory());
-          setSession(null);
+          if (session) goTo('/');
         }}
       />
     </div>

@@ -14,6 +14,7 @@ export function createRateLimiter({ maxRequests = 30, windowMs = 10 * 60 * 1000 
   return function rateLimitMiddleware(req, res, next) {
     const now = Date.now();
     const ip = resolveClientIp(req);
+    if (buckets.size > 5000) for (const [key, b] of buckets) if (now >= b.resetAt) buckets.delete(key);
     const entry = buckets.get(ip);
 
     if (!entry || now >= entry.resetAt) {

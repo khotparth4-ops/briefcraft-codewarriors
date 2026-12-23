@@ -50,6 +50,7 @@ export function createApiRouter({ cfg, provider, rateLimiter }) {
       const out = await analyzeRequest(parsed.data.text, {
         domain: parsed.data.domain,
         provider,
+        deadlineMs: cfg.analysisDeadlineMs,
       });
       res.set('Cache-Control', 'no-store');
       res.json(out);

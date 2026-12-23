@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PenDesk, loadPens, slideBrief } from '../lib/penDesk.js';
+import { PenDesk, afterFirstView, loadPens, slideBrief } from '../lib/penDesk.js';
 import { BriefPaper, LetterPaper } from './PenSheet.jsx';
 
 const CHAPTERS = [
@@ -16,6 +16,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export function PenStory({ onFocusComposer }) {
   const sectionRef = useRef(null); const stageRef = useRef(null); const sheetRef = useRef(null); const letterRef = useRef(null);
   const inkRef = useRef(null); const penRef = useRef(null); const briefRef = useRef(null); const sayRef = useRef(null);
+  const [paper, setPaper] = useState(false);
   const [chapter, setChapter] = useState(0);
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function PenStory({ onFocusComposer }) {
     }
 
     let timer; const watch = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => { if (`${stage.clientWidth}x${Math.round(stage.clientHeight / 90)}` !== size) build(); }, 120); });
-    Promise.all([loadPens(), document.fonts?.load('20px "Newsreader Variable"')]).then(([set]) => {
+    Promise.all([afterFirstView().then(() => { if (!gone) setPaper(true); return loadPens(); }), document.fonts?.load('20px "Newsreader Variable"')]).then(([set]) => {
       if (gone) return;
       images = set; build();
       if (still) { p = PEN_SHARE - 0.05; paint(); setChapter(2); } else { window.addEventListener('scroll', aim, { passive: true }); aim(); }
@@ -83,7 +84,7 @@ export function PenStory({ onFocusComposer }) {
         <h2 id="pen-story-h" className="sr-only">How BriefCraft reads a client’s letter</h2>
         <ol className="sr-only">{CHAPTERS.map((c) => <li key={c.id}>{`${c.title} ${c.body}`}</li>)}</ol>
         <div ref={sheetRef} className="pd-sheet" aria-hidden="true">
-          <LetterPaper />
+          {paper && <LetterPaper />}
           <div ref={letterRef} className="pd-letter">
             <p>Hi! We run Crumb &amp; Co bakery in Pune. Reach me at <span data-m="mail">ananya@crumbco.in</span> or <span data-m="phone">+91 98220 44556</span>.</p>
             <p>Please build a <span data-m="modern">modern</span> <span data-m="four" className="pd-room">4-page</span> site <span data-m="quickly">quickly</span>, with a <span data-m="form">WhatsApp order form</span>.</p>
@@ -93,7 +94,7 @@ export function PenStory({ onFocusComposer }) {
           <canvas ref={inkRef} className="pd-ink" />
         </div>
         <div aria-hidden="true">
-          <BriefPaper innerRef={briefRef}>
+          <BriefPaper paper={paper} innerRef={briefRef}>
             <h3>Crumb &amp; Co bakery website</h3>
             <h4>Confirmed</h4>
             <p>WhatsApp order form</p><p>Budget: Rs 60,000</p>

@@ -8,10 +8,10 @@ export function LetterPaper() {
 }
 
 /** The clean brief: six stages of the same sheet relaxing flat, with print on top. */
-export function BriefPaper({ innerRef, children }) {
+export function BriefPaper({ paper = true, innerRef, children }) {
   return (
     <div ref={innerRef} className="pd-brief" style={{ visibility: 'hidden' }}>
-      {BRIEFS.map((src) => <img key={src.slice(-40)} src={src} alt="" className="pd-brief-paper" draggable="false" fetchPriority="low" />)}
+      {paper && BRIEFS.map((src) => <img key={src.slice(-40)} src={src} alt="" className="pd-brief-paper" draggable="false" fetchPriority="low" />)}
       <div className="pd-print">{children}</div>
     </div>
   );

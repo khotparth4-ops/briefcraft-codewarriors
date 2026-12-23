@@ -1,6 +1,11 @@
 import { getLens } from '../analysis/lenses.js';
 import { findVagueTerms } from '../analysis/vague.js';
 
+/** "First draft in 3 days, launch in 10 days" is a plan, not a contradiction. */
+const TIME_UNIT = /^(?:day|week|month)/;
+const MILESTONE = /\b(?:draft|first|review|feedback|revisions?|support|maintenance|warranty|trial|advance|notice|free|every|per|each|respon[sd]e?|reply|testing|after)\b/i;
+const isMilestone = (text, start, end) => MILESTONE.test(text.slice(Math.max(0, start - 28), end + 16));
+
 /**
  * Deterministic numeric contradiction finder (e.g., "3 pages" and "7 pages total").
  * Never resolves contradictions automatically.
@@ -20,6 +25,7 @@ export function findNumericContradictions(text) {
         spans: [{ start: m.index, end: m.index + m[0].length }],
       });
     }
+    if (TIME_UNIT.test(unit) && hits.some((h) => isMilestone(input, h.spans[0].start, h.spans[0].end))) continue;
     if (hits.length >= 2) {
       const first = hits[0];
       const diff = hits.find((h) => h.num !== first.num);

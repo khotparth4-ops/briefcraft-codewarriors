@@ -73,8 +73,8 @@ export function SharedBriefView({ hash, onBackHome }) {
           </p>
 
           <div className="mt-6 space-y-5">
-            {brief.sections.map((sec) => (
-              <section key={sec.title} className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+            {brief.sections.map((sec, i) => (
+              <section key={`${i}-${sec.title}`} className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
                 <h2 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>{sec.title}</h2>
                 {sec.items.length > 0 && (
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">

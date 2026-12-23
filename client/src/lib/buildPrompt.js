@@ -3,7 +3,21 @@
  * and accepted client replies. Open items and conflicts are explicitly marked DO NOT ASSUME.
  */
 export function generateBuildPrompt({ brief, analysis, scopeChecks = [] }) {
-  const confirmed = (analysis?.requirements || []).filter((r) => r.status === 'confirmed');
+  const reqs = new Map((analysis?.requirements || []).map((r) => [r.id, r]));
+  // The edited brief is the source once it exists: a line changed, added or removed there changes here too.
+  const confirmed = Array.isArray(brief?.sections)
+    ? brief.sections.flatMap((s) => s.items || [])
+      .filter((it) => it.text?.trim() && !String(it.id).startsWith('REPLY-'))
+      .map((it) => {
+        const r = reqs.get(it.id);
+        const text = it.text.trim();
+        return {
+          line: r && r.title !== text ? `${r.title}: ${text}` : text,
+          quote: it.quote,
+          own: String(it.id).startsWith('CUSTOM-'),
+        };
+      })
+    : [...reqs.values()].filter((r) => r.status === 'confirmed').map((r) => ({ line: `${r.title}: ${r.detail}`, quote: r.evidence?.[0]?.quote }));
   const open = (analysis?.requirements || []).filter((r) => r.status !== 'confirmed');
   const conflicts = analysis?.contradictions || [];
 
@@ -23,7 +37,7 @@ export function generateBuildPrompt({ brief, analysis, scopeChecks = [] }) {
     '',
     '## Confirmed Requirements (Verbatim Backed)',
     ...(confirmed.length
-      ? confirmed.map((r) => `- ${r.title}: ${r.detail}${r.evidence?.[0]?.quote ? ` [Client quote: "${r.evidence[0].quote}"]` : ''}`)
+      ? confirmed.map((r) => `- ${r.line}${r.quote ? ` [Client quote: "${r.quote}"]` : r.own ? ' [Added by you, no client quote]' : ''}`)
       : ['- None confirmed yet — wait for client answers before building.']),
   ];
 

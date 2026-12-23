@@ -14,6 +14,7 @@ import {
   ThumbsUp,
   ThumbsDown,
 } from 'lucide-react';
+import { copyText as copyToClipboard } from '../lib/copyText.js';
 import { api } from '../lib/api.js';
 
 function formatQuestions(selected, style, projectTitle) {
@@ -76,11 +77,11 @@ export function Stage2Clarify({
 
   async function copyText(key, value) {
     try {
-      await navigator.clipboard.writeText(value);
+      if (!await copyToClipboard(value)) return;
       setCopiedId(key);
       setTimeout(() => setCopiedId((curr) => (curr === key ? '' : curr)), 1800);
     } catch {
-      // ignore clipboard errors in headless environments
+      // copyToClipboard reports its own failure
     }
   }
 
@@ -117,7 +118,7 @@ export function Stage2Clarify({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-display text-2xl leading-tight font-normal">Questions to send the client</h3>
+            <h2 className="font-display text-2xl leading-tight font-normal">Questions to send the client</h2>
             <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
               {selectedQuestions.length} of {questions.length} selected, most important first.
             </p>
@@ -210,7 +211,7 @@ export function Stage2Clarify({
           <div className="flex items-center gap-2">
             <ShieldAlert className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--miss)' }} aria-hidden="true" />
             <div>
-              <h3 className="font-display text-2xl leading-tight font-normal">Terms to push back on</h3>
+              <h2 className="font-display text-2xl leading-tight font-normal">Terms to push back on</h2>
               <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
                 {riskFlags.length === 1 ? 'One clause' : `${riskFlags.length} clauses`} in this message could cost you unpaid work.
               </p>
@@ -264,7 +265,7 @@ export function Stage2Clarify({
             <div className="flex items-center gap-2">
               <CalendarClock className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
               <div>
-                <h3 className="font-display text-2xl leading-tight font-normal">Dates to pin down</h3>
+                <h2 className="font-display text-2xl leading-tight font-normal">Dates to pin down</h2>
                 <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
                   Suggestions only. Nothing is fixed until the client agrees.
                 </p>
@@ -327,7 +328,7 @@ export function Stage2Clarify({
         <div className="flex items-center gap-2">
           <GitCompare className="mt-1 size-5 shrink-0 self-start" style={{ color: 'var(--accent)' }} aria-hidden="true" />
           <div>
-            <h3 className="font-display text-2xl leading-tight font-normal">Paste the client&apos;s reply</h3>
+            <h2 className="font-display text-2xl leading-tight font-normal">Paste the client&apos;s reply</h2>
             <p className="mt-0.5 text-sm" style={{ color: 'var(--muted)' }}>
               You accept or reject every change.
             </p>
@@ -340,6 +341,8 @@ export function Stage2Clarify({
 
         <textarea
           rows={4}
+          aria-label="The client's reply"
+          maxLength={20000}
           value={replyText}
           onChange={(e) => setReplyText(e.target.value)}
           placeholder="Paste the client's follow-up WhatsApp message or email reply…"
@@ -465,7 +468,7 @@ export function Stage2Clarify({
       >
         <div className="flex items-center gap-2">
           <Clock className="size-4 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <h3 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>Request timeline</h3>
+          <h2 className="text-base font-semibold" style={{ color: 'var(--accent)' }}>Request timeline</h2>
         </div>
         <ol className="mt-3 space-y-2.5 border-l-2 pl-4 text-xs" style={{ borderColor: 'var(--line)' }}>
           <li>

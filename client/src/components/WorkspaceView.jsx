@@ -8,6 +8,7 @@ import { ThreadLayer } from './ThreadLayer.jsx';
 import { Stage4Brief } from './Stage4Brief.jsx';
 
 export function WorkspaceView({
+  error,
   result,
   brief,
   questions,
@@ -45,6 +46,15 @@ export function WorkspaceView({
     { id: 3, num: '3', label: 'Scope and ideas', short: 'Scope' },
     { id: 4, num: '4', label: 'Final brief', short: 'Brief' },
   ];
+
+  // The Next button sits at the bottom of a step, so moving on starts the next one from its top.
+  function goStage(next, fromBottom = false) {
+    setStage(next);
+    if (fromBottom) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      document.querySelector('.folder-tabs button:nth-child(' + next + ')')?.focus({ preventScroll: true });
+    }
+  }
 
   function handleSelectHighlight(mark) {
     setActiveItemId(mark.id);
@@ -102,9 +112,11 @@ export function WorkspaceView({
             </div>
           </div>
 
+          {error && <p role="alert" className="pb-3" style={{ color: 'var(--thread-conflict)' }}>{error}</p>}
+
           <nav aria-label="Brief review stages" className="folder-tabs">
             {tabs.map((t) => (
-              <button key={t.id} type="button" aria-current={stage === t.id ? 'step' : undefined} onClick={() => setStage(t.id)}>
+              <button key={t.id} type="button" aria-current={stage === t.id ? 'step' : undefined} onClick={() => goStage(t.id)}>
                 <span className="folder-num tabular-nums">{t.num}</span>
                 <span className={t.short ? 'max-sm:hidden' : undefined}>{t.label}</span>
                 {t.short && <span className="sm:hidden">{t.short}</span>}
@@ -116,7 +128,7 @@ export function WorkspaceView({
       </div>
 
       {/* Main 2-column Workspace */}
-      <div ref={gridRef} className="relative mx-auto mt-8 grid max-w-6xl gap-6 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-14">
+      <div ref={gridRef} className="relative mx-auto mt-8 grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-14">
         <div className="min-w-0">
           {stage === 1 && (
             <Stage1Understood
@@ -124,7 +136,7 @@ export function WorkspaceView({
               activeItemId={activeItemId}
               onSelectItem={setActiveItemId}
               onReanalyse={onReanalyse}
-              onNextStage={() => setStage(2)}
+              onNextStage={() => goStage(2, true)}
             />
           )}
           {stage === 2 && (
@@ -138,7 +150,7 @@ export function WorkspaceView({
               scopeChecks={scopeChecks}
               onAddScopeCheck={onAddScopeCheck}
               onDecideChange={onDecideChange}
-              onNextStage={() => setStage(3)}
+              onNextStage={() => goStage(3, true)}
             />
           )}
           {stage === 3 && (
@@ -150,7 +162,7 @@ export function WorkspaceView({
               onSetSuggestions={onSetSuggestions}
               onAddSuggestionToScope={onAddSuggestionToScope}
               addedIdeaIds={addedIdeaIds}
-              onNextStage={() => setStage(4)}
+              onNextStage={() => goStage(4, true)}
             />
           )}
           {stage === 4 && (
