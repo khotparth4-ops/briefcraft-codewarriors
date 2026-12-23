@@ -4,7 +4,7 @@ import { AppError } from '../errors.js';
 export function createGeminiProvider({
   apiKey,
   model = 'gemini-3.5-flash-lite',
-  fallbackModels = ['gemini-3.8-flash', 'gemini-3.6-flash'],
+  fallbackModels = ['gemini-3.1-flash-lite', 'gemini-3.6-flash'],
   timeoutMs = 45000,
   hedgeMs = 4000,
   client = null,

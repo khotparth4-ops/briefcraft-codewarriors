@@ -98,6 +98,8 @@ Rules:
 }
 
 const CONCRETE = /\d|https?:|www\.|\b(?:red|blue|green|white|black|yellow|orange|purple|pink|gold|grey|gray|brown|navy|teal|maroon|cream|beige|font|logo|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|diwali|holi|christmas|eid|lakhs?|lac|hazaa?r|thousand|crore)\b/i;
+/** The client's own doubt. "May" is left out because it is also a month and a permission. */
+const UNSURE = /\b(?:probably|maybe|perhaps|not sure|might|some(?:one|body) (?:needs|has) to|to be (?:discussed|decided)|tbd|shayad|pata nahi)\b/i;
 const touches = (ev, spans) => ev.spans.some((s) => spans.some((o) => s.start < o.end && o.start < s.end));
 
 /** A quote can be real and still settle nothing. Returns why such a point must stay open, or null. */
@@ -111,6 +113,8 @@ function holdReason({ category, evidence, vagueTerms, riskFlags }) {
       flag: 'Held as Unclear: relies only on vague wording.',
     };
   }
+  const unsure = evidence.find((ev) => UNSURE.test(ev.quote));
+  if (unsure) return { question: `You wrote “${unsure.quote}”. What should we plan for?`, flag: 'Held as Unclear: the client is not sure about this yet.' };
   if (category === 'budget' && riskFlags.some((f) => f.id === 'price_later' && evidence.some((ev) => touches(ev, f.spans)))) {
     return { question: 'What budget amount or range should we plan for before work starts?', flag: 'Held as Unclear: the price is left for later.' };
   }

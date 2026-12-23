@@ -112,6 +112,9 @@ node server/eval/accuracy/run.js https://your-site 30 > results.json
 node server/eval/accuracy/run.js --score results.json
 ```
 
+### Measured on 23 December 2026
+Live Gemini on 26 of the 30 validation requests (four with planted instructions were left out). One review fell back to the basic check; the other 25 are scored: precision 91.1%, recall 86.2%, F1 88.5%, right status on 93.8% of matched points, 2 of 3 contradictions found. 1 of 96 confirmed points was outside the labelled facts, and none of the listed traps was confirmed. Median 11 s, 90th percentile 26 s, slowest 50 s, on a free key at a busy hour. The run came before the backup model change and the rule for doubtful points. Raw results: `server/eval/accuracy/results-2026-12-23.json`.
+
 ### Reused from BriefReady
 The trade data and rules (`server/src/trades`), the email parser (`client/src/lib/emailParse.js`), the 120 labelled requests and span matching (`server/eval/accuracy`), and 40 labelled shop orders (`server/test/shop-orders.fixture.js`) come from our earlier project. All test data is synthetic.
 

@@ -102,3 +102,16 @@ test('the default models are ones a new Gemini key may use', () => {
   const cfg = loadConfig({});
   assert.doesNotMatch([cfg.geminiModel, ...cfg.geminiFallbackModels].join(), /2\.5/);
 });
+
+test('a point the client is unsure about is never confirmed', async () => {
+  const text = 'Clinic booking for 4 therapists. Someone needs to set up the schedules, probably reception. Maybe a blog later. Content is ready and may be reused. Launch in May 2027.';
+  const out = await analyzeRequest(text, { provider: provider({ requirements: [
+    item({ title: 'Schedules', quotes: ['Someone needs to set up the schedules, probably reception'] }),
+    item({ title: 'Blog', quotes: ['Maybe a blog later'] }),
+    item({ title: 'Therapists', quotes: ['4 therapists'] }),
+    item({ title: 'Content', quotes: ['Content is ready'] }),
+    item({ title: 'Launch', category: 'timeline', quotes: ['Launch in May 2027'] }),
+  ] }) });
+  assert.deepEqual(['Schedules', 'Blog', 'Therapists', 'Content', 'Launch'].map((t) => byTitle(out, t).status), ['unclear', 'unclear', 'confirmed', 'confirmed', 'confirmed']);
+  assert.match(byTitle(out, 'Schedules').clarificationNeeded, /probably reception/);
+});
